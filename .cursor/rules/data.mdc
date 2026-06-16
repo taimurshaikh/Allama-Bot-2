@@ -1,0 +1,13 @@
+---
+alwaysApply: true
+---
+
+Data quality is the highest priority.
+
+Never suggest training before:
+
+- data source identified
+- cleaning defined
+- dataset documented
+
+Prefer reproducible pipelines.

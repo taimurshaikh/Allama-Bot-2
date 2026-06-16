@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Corpus data (large; staged separately, e.g. S3 per docs/decisions.md)
+data/files/
+data/raw/
+data/clean/
+data/dedup/
+data/processed/
+data/dist/
+data/.cache/
+
+# Model artifacts
+*.safetensors
+*.bin
+*.gguf
+checkpoints/
+outputs/
+
+# Secrets / local env
+.env
+*.env
+.envrc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/
