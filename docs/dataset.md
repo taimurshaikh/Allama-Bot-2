@@ -79,17 +79,17 @@ fine-tuning track).
 
 ### Poetry SFT format (Phase 1)
 
-At training time, each poetry record is formatted as a completion string with a
-metadata prefix (see [phase1.md](phase1.md)):
+At training time, each poetry record is just its raw `text` — no metadata
+prefix, no poet/form conditioning (see [phase1.md](phase1.md)). Phase 1 is a
+free-form, unconditional poetry model.
 
 ```
-[poet:{slug}][form:{form}]
 {poem text}
 ```
 
 The packaged JSONL in `data/dist/poetry/` keeps the raw schema
-(`poet`, `form`, `text`); a formatter script will emit the prefix format before
-training.
+(`poet`, `form`, `text`) for provenance; a formatter script strips it down to
+`text` before training.
 
 ## Pipeline
 

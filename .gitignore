@@ -30,6 +30,8 @@ data/.cache/
 *.gguf
 checkpoints/
 outputs/
+scripts/lstm_poetry/runs/
+scripts/lstm_poetry/vocab.json
 
 # Secrets / local env
 .env

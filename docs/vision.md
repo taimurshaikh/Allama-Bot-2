@@ -14,9 +14,9 @@ generates high-quality Urdu poetry when given a text prefix.
 Capabilities:
 
 - Understand classical and modern Urdu (via CPT)
-- Generate ghazals and nazms (via poetry SFT)
+- Generate ghazals and nazms (via poetry SFT), unconditionally — free-form,
+  no poet or style prompt
 - Continue shers from a partial prompt
-- Soft stylistic conditioning via `[poet:...]` prefix
 
 Inference: text completion (HF model repo + simple demo). Not a chatbot.
 

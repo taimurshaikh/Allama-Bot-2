@@ -116,7 +116,7 @@ Quick validation: `python data/package_dataset.py --max-records 20000`
 | --- | --- |
 | Cleaning pipeline run at full scale | Not yet run |
 | Poetry corpus expanded to 5–20M tokens | ~517K (blocked on new sources) |
-| Poetry SFT formatter (`[poet:...][form:...]` prefix) | Not implemented |
+| Poetry SFT formatter (strip to raw `text`, no conditioning) | Not implemented |
 | Eval prompt set (`eval/prompts.jsonl`) | Not created |
 | Training configs (`configs/`) | Reserved, not written |
 

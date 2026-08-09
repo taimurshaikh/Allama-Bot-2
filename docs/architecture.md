@@ -30,7 +30,7 @@ Allama-Bot Urdu Base
 ↓
 data/dist/poetry/  (5–20M tokens, expand first)
 ↓
-Poetry SFT (QLoRA, metadata-prefix format)
+Poetry SFT (QLoRA, free-form/unconditional, no poet or form prefix)
 ↓
 Allama-Bot Poetry Base v1
 ↓

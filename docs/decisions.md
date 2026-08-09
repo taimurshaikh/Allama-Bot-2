@@ -155,3 +155,25 @@ the curated subset gives more Urdu exposure without training on the full noisy
 2.66B corpus (~$215–270/epoch, out of budget). Quality-weighted ratios are
 preserved; only the sample size increases. The full raw corpus remains excluded
 due to cost and diminishing returns on QLoRA CPT.
+
+---
+
+## 2026-08-09
+
+Decision:
+Drop the `[poet:{slug}][form:{form}]` metadata-prefix format decided on
+2026-07-05. Phase 1 poetry SFT now trains on raw poem `text` only —
+unconditional, free-form generation, with no poet or form steering.
+Superseded from `docs/phase1.md`, `docs/dataset.md`, `docs/vision.md`.
+
+Reason:
+While building the v0 char-LSTM baseline (`docs/v0-lstm.md`), the project's
+foundation-model framing was made explicit at that scale: "a tiny foundation
+model for Urdu poetry," not a poet-conditioned generator. Extending the same
+logic to Phase 1 keeps both models directly comparable (same free-range
+generation contract) and keeps the LLM's inference interface as plain
+completion, with zero extra syntax to invent, document, or maintain. Style
+and poet conditioning were always slated for Phase 2 instruction tuning;
+this removes a redundant, weaker version of that capability from Phase 1.
+`poet`/`form` fields remain in the raw corpus schema for provenance and
+analysis — only the training-time formatting changes.

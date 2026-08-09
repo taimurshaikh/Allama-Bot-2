@@ -66,7 +66,7 @@ forgetting of English (10% English replay per `docs/dataset.md`).
 | Starting weights | Stage 1 checkpoint |
 | Method | QLoRA (same adapter stack or fresh LoRA on top) |
 | Data | Poetry split, expanded to 5–20M tokens |
-| Format | Metadata prefix + poem text (see below) |
+| Format | Raw poem text, no metadata prefix (see below) |
 | Budget | ~$5–15 (poetry corpus is small; multiple epochs feasible) |
 
 Purpose: specialize the Urdu-adapted base for ghazal/nazm generation and sher
@@ -74,41 +74,45 @@ continuation.
 
 ## Training format (poetry SFT)
 
-Each training example is a single completion string. Use a fixed prefix so the
-model learns a predictable interface without chat tokens:
+Each training example is just the poem text — no poet/form prefix, no
+conditioning of any kind. Phase 1 is a **free-form, unconditional** poetry
+model, same framing as the v0 char-LSTM baseline (`docs/v0-lstm.md`): the
+model learns "what Urdu poetry looks like" as a whole, not "write like poet
+X" or "write a ghazal specifically." Style/form steering is deferred to
+Phase 2 instruction tuning, where it belongs behind an actual instruction
+interface rather than a hand-rolled prefix syntax.
 
 ```
-[poet:{slug}][form:{form}]
 {poem text}
 ```
 
 Example:
 
 ```
-[poet:faiz-ahmad-faiz][form:ghazal]
 دل میں ابواب کھولے رکھا ہے
 وہ آئے تو سلام کر لیں...
 ```
 
 Rules:
 
-- `{slug}` matches `poet_to_slug()` in `data/poetry/common.py`.
-- `{form}` is `ghazal`, `nazm`, or `unknown`.
 - Poem text keeps line breaks (one sher per line).
 - Diacritics are preserved for poetry (per cleaning config).
+- `poet`/`form` fields stay in the raw corpus schema for data provenance and
+  analysis (e.g. the radif-learning check we ran on the LSTM), but are
+  dropped at training-format time — same as the LSTM dataset loader already
+  does today.
 
 ### Inference prompt patterns
 
-Phase 1 supports three completion modes via prompt design:
+Phase 1 supports two completion modes, both free-form:
 
 | Mode | Prompt | Expected behavior |
 | --- | --- | --- |
-| **Free generation** | `[poet:faiz-ahmad-faiz][form:ghazal]\n` | Model generates a ghazal-like poem |
-| **Sher continuation** | `[poet:unknown][form:ghazal]\n{first 1–2 lines}\n` | Model continues the ghazal |
-| **Form-only** | `[form:ghazal]\n` | Model generates without poet conditioning |
+| **Free generation** | `""` (empty prompt / BOS only) | Model generates a poem unconditionally |
+| **Sher continuation** | `{first 1–2 lines}\n` | Model continues from a user-supplied prefix |
 
-Style control in Phase 1 is **soft** (via poet prefix), not instruction-following.
-Reliable "in the style of Y about topic X" needs Phase 2.
+No poet or form conditioning exists in Phase 1. Reliable "in the style of Y
+about topic X" needs Phase 2 instruction tuning.
 
 ## Evaluation protocol
 
@@ -135,9 +139,9 @@ Phase 1 success is measured by blind human preference, not automated metrics.
 Keep a fixed `eval/prompts.jsonl` in the repo (to be created at training-prep):
 
 ```json
-{"mode": "continuation", "prompt": "[form:ghazal]\nدل میں ابواب کھولے رکھا ہے\n"}
-{"mode": "free_gen", "prompt": "[poet:mir-taqi-mir][form:ghazal]\n"}
-{"mode": "free_gen", "prompt": "[poet:allama-iqbal][form:nazm]\n"}
+{"mode": "continuation", "prompt": "دل میں ابواب کھولے رکھا ہے\n"}
+{"mode": "free_gen", "prompt": ""}
+{"mode": "free_gen", "prompt": ""}
 ```
 
 ## Deliverables
