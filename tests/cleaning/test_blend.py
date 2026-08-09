@@ -23,13 +23,13 @@ class FakeTokenizer:
 def test_source_caps_split_budget_by_ratio() -> None:
     sources = ["wikipedia", "makhzan", "cc100", "leipzig_newscrawl", "ufal", "wikipedia_en"]
     caps = source_token_caps(CFG, sources)
-    assert caps["wikipedia_en"] == 15_000_000  # 10% of 150M
-    assert caps["wikipedia"] == 40_500_000  # 30% of 135M
-    assert caps["makhzan"] == 20_250_000  # 15% of 135M
-    # Web pool 74.25M split 70/20/10.
-    assert caps["cc100"] == 51_975_000
-    assert caps["leipzig_newscrawl"] == 14_850_000
-    assert caps["ufal"] == 7_425_000
+    assert caps["wikipedia_en"] == 30_000_000  # 10% of 300M
+    assert caps["wikipedia"] == 81_000_000  # 30% of 270M
+    assert caps["makhzan"] == 40_500_000  # 15% of 270M
+    # Web pool 148.5M split 70/20/10.
+    assert caps["cc100"] == 103_950_000
+    assert caps["leipzig_newscrawl"] == 29_700_000
+    assert caps["ufal"] == 14_850_000
 
 
 def test_reservoir_sample_is_deterministic_and_bounded() -> None:

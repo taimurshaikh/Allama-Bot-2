@@ -1,8 +1,8 @@
 # Cleaning pipeline configuration (single source of truth).
 #
 # Loaded by every cleaning stage (clean.py, dedup.py, blend.py). Override on the
-# command line with --config. Token budgets target a ~150M-token CPT subset:
-# ~135M Urdu + ~15M English Wikimedia replay (see docs/cleaning.md).
+# command line with --config. Token budgets target a ~300M-token CPT subset:
+# ~270M Urdu + ~30M English Wikimedia replay (see docs/cleaning.md).
 
 seed: 13
 tokenizer: meta-llama/Llama-3.1-8B
@@ -71,7 +71,7 @@ sources:
 # ratios are fractions of the Urdu budget = target_general_tokens * (1 - english_fraction).
 # web_subcaps split the web pool's target across its sources.
 blend:
-  target_general_tokens: 150000000
+  target_general_tokens: 300000000
   english_fraction: 0.10
   reservoir_per_source: 400000      # memory-bounded sampling pool per source
   ratios:

@@ -43,32 +43,32 @@ Planned later: Ghalib, Iqbal, Faiz, Meer, Parveen Shakir (additional sources).
 | general | 9,211,178 | 2,660,078,368 |
 | poetry | 1,314 | 516,839 |
 
-Poetry is ~10% of the 5M-token low target. General far exceeds the 50–150M CPT
+Poetry is ~10% of the 5M-token low target. General far exceeds the 300M CPT
 target — downsample before training. Full stats: `data/dist/stats.md`.
 
 ## Target Sizes
 
-General Urdu:
-50-150M tokens
+General Urdu (CPT):
+300M tokens (chosen; budget allows 250–500M — see `docs/decisions.md`)
 
-Poetry:
+Poetry (SFT):
 5-20M tokens
 
 ## Cleaning and blend (CPT subset)
 
-The packaged corpus (~2.66B general tokens) is downsampled to a ~150M-token CPT
+The packaged corpus (~2.66B general tokens) is downsampled to a ~300M-token CPT
 subset by the cleaning pipeline (`data/cleaning/`, see `docs/cleaning.md`).
 
-Budget: 150M total = ~135M Urdu + ~15M English Wikimedia replay (10%, to reduce
+Budget: 300M total = ~270M Urdu + ~30M English Wikimedia replay (10%, to reduce
 catastrophic forgetting).
 
-Urdu blend ratios (of the ~135M Urdu budget):
+Urdu blend ratios (of the ~270M Urdu budget):
 
 | Pool      | Ratio | Target tokens | Sources                              |
 | --------- | ----: | ------------: | ------------------------------------ |
-| Wikipedia |   30% |        ~40.5M | `wikipedia`                          |
-| Makhzan   |   15% |        ~20.3M | `makhzan` (keep all, ~19M available) |
-| Web       |   55% |        ~74.3M | `cc100` 70% / newscrawl 20% / ufal 10% |
+| Wikipedia |   30% |         ~81M | `wikipedia`                          |
+| Makhzan   |   15% |       ~40.5M | `makhzan` (keep all, ~19M available) |
+| Web       |   55% |      ~148.5M | `cc100` 70% / newscrawl 20% / ufal 10% |
 
 Dropped sources: `leipzig_web` (27% Latin, noisiest) and `leipzig_wikipedia`
 (redundant with the HF Wikipedia dump). English replay source: `wikipedia_en`
@@ -76,6 +76,20 @@ Dropped sources: `leipzig_web` (27% Latin, noisiest) and `leipzig_wikipedia`
 
 Poetry passes through cleaning and dedup unchanged (kept whole for the separate
 fine-tuning track).
+
+### Poetry SFT format (Phase 1)
+
+At training time, each poetry record is formatted as a completion string with a
+metadata prefix (see [phase1.md](phase1.md)):
+
+```
+[poet:{slug}][form:{form}]
+{poem text}
+```
+
+The packaged JSONL in `data/dist/poetry/` keeps the raw schema
+(`poet`, `form`, `text`); a formatter script will emit the prefix format before
+training.
 
 ## Pipeline
 

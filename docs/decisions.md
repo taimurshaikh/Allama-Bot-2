@@ -114,3 +114,44 @@ Reason:
 Exact-match misses reposted web articles. MinHash is single-machine and cheap;
 longest-first ordering approximates keep-longest without holding all signatures
 in memory.
+
+---
+
+## 2026-07-05
+
+Decision:
+Phase 1 ships a **foundation poetry model** (completion-style); instruction
+tuning and a chat UI are Phase 2.
+
+Reason:
+A chat product ("generate poetry about X in style of Y") requires instruction
+tuning and curated `(instruction, output)` data we do not have yet. Phase 1
+proves Urdu poetry generation quality on a <$200 budget with CPT + poetry SFT,
+published as an HF completion model. Phase 2 adds controllability once the base
+model passes blind human eval.
+
+---
+
+Decision:
+Poetry SFT uses a metadata-prefix format: `[poet:{slug}][form:{form}]\n{text}`.
+
+Reason:
+Gives soft stylistic conditioning without chat tokens. Same format at train
+and inference time. Phase 2 instruction tuning can layer on top without
+reformatting the poetry corpus.
+
+---
+
+## 2026-07-05 (budget revision)
+
+Decision:
+Raise the CPT token budget from 150M to **300M** (`target_general_tokens` in
+`pipeline.yaml`). Blend ratios unchanged (30% Wikipedia / 15% Makhzan / 55% Web).
+
+Reason:
+Phase 1 training (~$35–65) leaves substantial headroom in the $200 project budget.
+CPT cost scales roughly linearly (~$30–50 for 300M vs ~$15–25 for 150M). Doubling
+the curated subset gives more Urdu exposure without training on the full noisy
+2.66B corpus (~$215–270/epoch, out of budget). Quality-weighted ratios are
+preserved; only the sample size increases. The full raw corpus remains excluded
+due to cost and diminishing returns on QLoRA CPT.

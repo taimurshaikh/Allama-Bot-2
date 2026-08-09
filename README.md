@@ -1,25 +1,32 @@
 # Allama-Bot
 
-Allama-Bot is a research project building a language model with strong Urdu
-language ability and a focus on Urdu poetry generation. The approach is to
-continue pretraining an open base model (Llama 3.1 8B) on a curated Urdu corpus,
-then fine-tune for poetry, and serve the result as a small generation web app.
+Allama-Bot is a research project building an open-source **Urdu poetry foundation
+model**. The approach is to continue-pretrain Llama 3.1 8B on a curated Urdu
+corpus, fine-tune for poetry generation, and publish the result on Hugging Face
+as a completion model.
 
 It is a solo, low-budget project (target under $200 total) intended as an
 end-to-end pass through the modern LLM lifecycle: data, continued pretraining,
 fine-tuning, and deployment. It is not trying to compete with frontier models or
 be a general-purpose assistant.
 
-> Status: data pipeline. The corpus has been collected and packaged, and the
-> cleaning/down-sampling pipeline is implemented. Training has not started yet.
-> See [docs/status.md](docs/status.md) for the current handoff.
+> **Phase 1 (current):** ship **Allama-Bot Poetry Base v1** — a completion-style
+> model that generates Urdu poetry from a text prefix. See
+> [docs/phase1.md](docs/phase1.md).
+>
+> **Phase 2 (later):** instruction-tune for a chat interface ("generate a ghazal
+> about X in the style of Y").
+>
+> Status: data pipeline. Corpus collected and packaged; cleaning pipeline
+> implemented. Training has not started. See [docs/status.md](docs/status.md).
 
 ## Goals
 
 - Build a high-quality, reproducible Urdu corpus.
-- Continue pretraining Llama 3.1 8B on Urdu (QLoRA, single GPU).
-- Fine-tune for poetry generation (ghazal, nazm, sher, continuation).
-- Deploy as a public generation app.
+- Continue-pretrain Llama 3.1 8B on Urdu (QLoRA, single GPU).
+- Fine-tune for poetry generation (ghazal, nazm, sher continuation).
+- Publish weights + completion demo on Hugging Face.
+- *(Phase 2)* Instruction-tune and deploy as a chat app.
 
 Priorities throughout: data quality over size, reproducibility, simplicity, and
 low cost.
@@ -32,11 +39,12 @@ Raw sources                 data/downloaders/, data/extractors/  ->  data/raw/
   -> Dedup    (Stage B)     exact + MinHash/LSH near-duplicate   ->  data/dedup/
   -> Blend    (Stage C)     token-budget sampling                ->  data/processed/
   -> Package  (Stage D)     shard + manifest + token stats       ->  data/dist/
-  -> Continued pretraining (QLoRA)  ->  Poetry fine-tuning  ->  Serving (vLLM + web app)
+  -> Urdu CPT (QLoRA)       ->  Poetry SFT (QLoRA)  ->  HF publish + demo
+  -> (Phase 2) Instruction SFT  ->  Chat web app
 ```
 
-The cleaning pipeline downsamples the ~2.66B-token raw corpus to a ~150M-token
-continued-pretraining subset (~135M Urdu + ~15M English replay to limit
+The cleaning pipeline downsamples the ~2.66B-token raw corpus to a ~300M-token
+continued-pretraining subset (~270M Urdu + ~30M English replay to limit
 catastrophic forgetting). Full details: [docs/cleaning.md](docs/cleaning.md).
 
 ## Repository layout
@@ -56,8 +64,9 @@ data/
     dedup.py           Stage B: exact + near-duplicate removal
     blend.py           Stage C: token-budget sampling
 tests/cleaning/        Unit tests for normalize, filters, blend
-docs/                  Architecture, dataset, decisions, status, cleaning
-configs/, notebooks/, scripts/   Reserved for the training stage
+docs/                  Architecture, dataset, phase1 spec, status, cleaning
+configs/, eval/        Reserved for training configs and eval prompts
+notebooks/, scripts/   Reserved for the training stage
 ```
 
 Corpus data (`data/raw/`, `data/dist/`, etc.) is large and not tracked in git;
@@ -115,7 +124,8 @@ auditable report (`*_report.json` + `*_report.md`) next to its output.
 
 ## Documentation
 
-- [docs/vision.md](docs/vision.md) - what the model should ultimately do
+- [docs/phase1.md](docs/phase1.md) - Phase 1 spec (training, eval, deliverables)
+- [docs/vision.md](docs/vision.md) - long-term goals (Phase 1 vs Phase 2)
 - [docs/status.md](docs/status.md) - current stage and handoff notes
 - [docs/architecture.md](docs/architecture.md) - end-to-end pipeline
 - [docs/dataset.md](docs/dataset.md) - sources, schemas, target sizes, blend ratios

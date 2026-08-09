@@ -1,0 +1,202 @@
+# Phase 1: Allama-Bot Poetry Base
+
+Phase 1 ships a **foundation Urdu poetry model** — not a chatbot. The goal is to
+prove generation quality on a <$200 budget, publish reproducible weights, and
+leave instruction tuning and a chat UI for Phase 2.
+
+See also: [vision.md](vision.md) (long-term goals), [architecture.md](architecture.md)
+(end-to-end pipeline), [status.md](status.md) (current handoff).
+
+## Product definition
+
+**Allama-Bot Poetry Base v1** — Llama 3.1 8B that has been:
+
+1. Continued-pretrained (QLoRA) on a curated ~300M-token Urdu subset.
+2. Fine-tuned (QLoRA) on an expanded Urdu poetry corpus.
+
+**Inference mode:** text completion. The user supplies a prompt prefix; the model
+generates a continuation. No chat template, no system/user/assistant roles.
+
+**Not in Phase 1:**
+
+- Natural-language instructions ("write a ghazal about rain in Faiz's style").
+- Poetry explanation, Q&A, or general assistant behavior.
+- A production chat web app.
+
+Those require **Phase 2 instruction tuning** on top of the Phase 1 weights.
+
+## Training stages
+
+```
+Llama 3.1 8B (base)
+    │
+    ▼  Stage 1: Urdu CPT (QLoRA)
+    │  Data: data/dist/general/  (~300M tokens after cleaning/blend)
+    │  Objective: causal LM on plain Urdu text
+    │
+Allama-Bot Urdu Base
+    │
+    ▼  Stage 2: Poetry SFT (QLoRA)
+    │  Data: data/dist/poetry/  (target 5–20M tokens; expand first)
+    │  Objective: causal LM on formatted poetry records
+    │
+Allama-Bot Poetry Base v1   ← Phase 1 deliverable
+    │
+    ▼  Phase 2 (later): Instruction SFT + chat UI
+Allama-Bot Chat
+```
+
+### Stage 1: Urdu continued pretraining
+
+| Item | Target |
+| --- | --- |
+| Base model | `meta-llama/Llama-3.1-8B` |
+| Method | QLoRA (4-bit base, rank 64–128) |
+| Data | Cleaned/blended general split (~270M Urdu + ~30M English replay) |
+| Format | Raw `text` field, one document per training example |
+| Budget | ~$30–50 (1 epoch, single A100/L4-class GPU) |
+
+Purpose: improve Urdu fluency and literary register without catastrophic
+forgetting of English (10% English replay per `docs/dataset.md`).
+
+### Stage 2: Poetry fine-tuning
+
+| Item | Target |
+| --- | --- |
+| Starting weights | Stage 1 checkpoint |
+| Method | QLoRA (same adapter stack or fresh LoRA on top) |
+| Data | Poetry split, expanded to 5–20M tokens |
+| Format | Metadata prefix + poem text (see below) |
+| Budget | ~$5–15 (poetry corpus is small; multiple epochs feasible) |
+
+Purpose: specialize the Urdu-adapted base for ghazal/nazm generation and sher
+continuation.
+
+## Training format (poetry SFT)
+
+Each training example is a single completion string. Use a fixed prefix so the
+model learns a predictable interface without chat tokens:
+
+```
+[poet:{slug}][form:{form}]
+{poem text}
+```
+
+Example:
+
+```
+[poet:faiz-ahmad-faiz][form:ghazal]
+دل میں ابواب کھولے رکھا ہے
+وہ آئے تو سلام کر لیں...
+```
+
+Rules:
+
+- `{slug}` matches `poet_to_slug()` in `data/poetry/common.py`.
+- `{form}` is `ghazal`, `nazm`, or `unknown`.
+- Poem text keeps line breaks (one sher per line).
+- Diacritics are preserved for poetry (per cleaning config).
+
+### Inference prompt patterns
+
+Phase 1 supports three completion modes via prompt design:
+
+| Mode | Prompt | Expected behavior |
+| --- | --- | --- |
+| **Free generation** | `[poet:faiz-ahmad-faiz][form:ghazal]\n` | Model generates a ghazal-like poem |
+| **Sher continuation** | `[poet:unknown][form:ghazal]\n{first 1–2 lines}\n` | Model continues the ghazal |
+| **Form-only** | `[form:ghazal]\n` | Model generates without poet conditioning |
+
+Style control in Phase 1 is **soft** (via poet prefix), not instruction-following.
+Reliable "in the style of Y about topic X" needs Phase 2.
+
+## Evaluation protocol
+
+Phase 1 success is measured by blind human preference, not automated metrics.
+
+### Primary eval: blind preference
+
+1. Sample 20–30 prompts (mix of free-gen, continuation, and form-only).
+2. For each prompt, generate continuations from **base Llama 3.1 8B** and
+   **Allama-Bot Poetry Base v1** (same temperature, top-p, max tokens).
+3. Present pairs to 3+ native Urdu speakers (order randomized, model identity hidden).
+4. Ask: "Which continuation is better Urdu poetry?"
+
+**Pass criteria:** Allama-Bot preferred on ≥60% of pairs.
+
+### Secondary checks (automated, informational)
+
+- **Urdu script ratio** in outputs ≥95% (no English collapse).
+- **Repetition rate** — no degenerate loops in >5% of samples.
+- **Length sanity** — ghazal continuations typically 100–800 tokens.
+
+### Eval prompts (starter set)
+
+Keep a fixed `eval/prompts.jsonl` in the repo (to be created at training-prep):
+
+```json
+{"mode": "continuation", "prompt": "[form:ghazal]\nدل میں ابواب کھولے رکھا ہے\n"}
+{"mode": "free_gen", "prompt": "[poet:mir-taqi-mir][form:ghazal]\n"}
+{"mode": "free_gen", "prompt": "[poet:allama-iqbal][form:nazm]\n"}
+```
+
+## Deliverables
+
+| Deliverable | Description |
+| --- | --- |
+| **Hugging Face model repo** | `allama-bot-poetry-base-v1` (name TBD) with model card |
+| **Model card** | Training data summary, eval results, prompt format, limitations |
+| **Completion demo** | HF Space (Gradio) or Inference Endpoint — text box in, poem out |
+| **Data manifests** | `data/dist/*/manifest.json` + cleaning reports for reproducibility |
+| **Training config** | LoRA rank, lr, epochs, hardware — in `configs/` when training starts |
+
+The demo is intentionally minimal: a text area, generate button, and output pane.
+No chat history, no instruction parsing.
+
+## Data prerequisites
+
+Phase 1 training should not start until:
+
+| Prerequisite | Status (2026-07) | Target |
+| --- | --- | --- |
+| Cleaning pipeline run at full scale | Not yet run | ~300M-token CPT subset in `data/dist/general/` |
+| Poetry corpus expanded | ~517K tokens | 5–20M tokens in `data/dist/poetry/` |
+| Poetry SFT formatter | Not implemented | Script to emit prefix-formatted JSONL for training |
+| Eval prompt set | Not created | 20–30 fixed prompts in `eval/` |
+
+Poetry expansion is the main blocker for Stage 2. Priority poets: Ghalib, Iqbal,
+Faiz, Meer, Parveen Shakir. Reuse `data/poetry/common.py` schema.
+
+## Budget estimate
+
+| Stage | GPU | Est. cost |
+| --- | --- | --- |
+| Urdu CPT (1 epoch, 300M tokens) | A100 40GB ~12–16 hrs | $30–50 |
+| Poetry SFT (3–5 epochs, ≤20M tokens) | L4/A10 ~2–4 hrs | $5–15 |
+| Eval + demo hosting | HF free tier | $0 |
+| Failed runs / iteration buffer | — | ~$30–50 |
+| Phase 2 (later) | — | ~$40–80 |
+| **Total project** | | **~$105–195** |
+
+Phase 1 training alone (~$35–65) is well within the $200 budget. The 300M CPT
+target doubles the original 150M cap while keeping quality-weighted blend ratios
+unchanged; cost scales roughly linearly with tokens (~$0.10–0.17 per million per
+epoch). The full 2.66B raw corpus (~$215–270/epoch) remains out of budget.
+
+## Phase 2 preview (out of scope for now)
+
+Phase 2 adds controllability and UX on top of Phase 1 weights:
+
+- Curate instruction dataset: `{"instruction": "...", "output": "..."}` pairs.
+- SFT with chat template (Llama 3.1 instruct format).
+- Capabilities: "generate about X", "in style of Y", "explain this sher".
+- Ship: chat web app (vLLM + frontend).
+
+Phase 2 should not begin until Phase 1 passes the blind preference eval.
+
+## Open decisions (resolve at training-prep)
+
+- Exact LoRA rank, learning rate, and epoch count (start conservative).
+- Whether to merge LoRA adapters into base weights for publishing or ship adapter-only.
+- Train poetry SFT on full poems vs. sher-pair continuation pairs (or both).
+- HF model license (likely same as Llama 3.1 community license).

@@ -1,6 +1,6 @@
 """Stage C: blend and downsample to the token budget.
 
-Turns the full deduplicated corpus into a ~150M-token CPT subset:
+Turns the full deduplicated corpus into a ~300M-token CPT subset:
 
 - English replay gets ``english_fraction`` of the total budget.
 - The remaining Urdu budget is split across pools by ``ratios`` (Wikipedia /

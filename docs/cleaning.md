@@ -1,7 +1,7 @@
 # Cleaning pipeline
 
-Turns the raw corpus into a ~150M-token continued-pretraining (CPT) subset:
-~135M Urdu + ~15M English Wikimedia replay. Config-driven, single-machine, and
+Turns the raw corpus into a ~300M-token continued-pretraining (CPT) subset:
+~270M Urdu + ~30M English Wikimedia replay. Config-driven, single-machine, and
 reproducible. Every stage writes to a new directory and emits an auditable
 report (`*.json` + `*.md`).
 

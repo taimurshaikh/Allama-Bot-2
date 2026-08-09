@@ -2,16 +2,43 @@
 
 Allama-Bot aims to become the best open-source Urdu poetry model.
 
-The model should:
+The project is split into two phases. Phase 1 proves generation quality; Phase 2
+adds controllability and a chat interface. See [phase1.md](phase1.md) for the
+concrete Phase 1 spec.
 
-- understand classical Urdu
-- understand modern Urdu
-- generate ghazals
-- generate nazms
-- explain poetry
-- continue shers
-- imitate literary styles
+## Phase 1 — Poetry Base (current focus)
 
-Success metric:
+Ship **Allama-Bot Poetry Base v1**: a completion-style foundation model that
+generates high-quality Urdu poetry when given a text prefix.
 
-Native Urdu speakers prefer Allama-Bot poetry over base Llama.
+Capabilities:
+
+- Understand classical and modern Urdu (via CPT)
+- Generate ghazals and nazms (via poetry SFT)
+- Continue shers from a partial prompt
+- Soft stylistic conditioning via `[poet:...]` prefix
+
+Inference: text completion (HF model repo + simple demo). Not a chatbot.
+
+**Success metric:** native Urdu speakers prefer Allama-Bot continuations over
+base Llama in blind preference tests (≥60% win rate).
+
+## Phase 2 — Chat assistant (later)
+
+Build **Allama-Bot Chat** on top of the Phase 1 weights via instruction tuning.
+
+Additional capabilities:
+
+- Natural-language requests ("write a ghazal about rain in Faiz's style")
+- Explain poetry
+- Reliable style imitation from instructions
+- Public chat web app
+
+**Success metric:** users can steer generation through conversation, not just
+prefix engineering.
+
+## Non-goals
+
+- Competing with frontier models
+- General-purpose multilingual assistant
+- Training from scratch
