@@ -1,7 +1,0 @@
-# LSTM v0 poetry baseline (scripts/lstm_poetry/).
-# Separate from requirements.txt so the data pipeline stays light.
-#
-# Apple Silicon: stock PyPI wheels include MPS. Install with:
-#   pip install -r requirements-lstm.txt
-
-torch>=2.2.0
