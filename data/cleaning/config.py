@@ -64,6 +64,9 @@ class NearDedupConfig:
     num_perm: int = 128
     jaccard_threshold: float = 0.85
     keep: str = "longest"  # longest | first
+    # Sources already MinHash-deduplicated upstream (e.g. FineWeb-2): exact
+    # dedup only, which keeps the in-memory LSH index small.
+    skip_sources: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -171,7 +174,8 @@ def load_config(path: Path | None = None) -> PipelineConfig:
     base_filters = FilterConfig(**raw.get("filters", {}))
     poetry_filters = _filter_with(base_filters, raw.get("poetry_filters", {}))
 
-    near_raw = raw.get("dedup", {}).get("near", {})
+    near_raw = dict(raw.get("dedup", {}).get("near", {}))
+    near_raw["skip_sources"] = tuple(near_raw.get("skip_sources", ()))
     dedup = DedupConfig(
         exact=raw.get("dedup", {}).get("exact", True),
         near=NearDedupConfig(**near_raw),

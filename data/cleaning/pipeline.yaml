@@ -50,6 +50,7 @@ dedup:
     num_perm: 128
     jaccard_threshold: 0.85
     keep: longest                   # representative kept within a near-dup cluster
+    skip_sources: [fineweb2]        # already MinHash-deduped by Hugging Face; exact dedup only
   poetry_lines:                     # poetry split only: misra-level dedup across sources
     enabled: true
     min_words: 3                    # ignore very short lines
@@ -74,6 +75,11 @@ sources:
   iqbal_kulliyat:           {policy: keep_all, pool: poetry, lang: ur}
   khurram_couplets:         {policy: keep_all, pool: poetry, lang: ur}
   fizza_couplets:           {policy: keep_all, pool: poetry, lang: ur}
+  fineweb2:          {policy: cap,      pool: web,        lang: ur}
+  fineweb2_test:     {policy: drop}   # FineWeb-2's own held-out split, kept out of training
+  rekhta_crawl_ghazals: {policy: keep_all, pool: poetry, lang: ur}
+  rekhta_crawl_nazms:   {policy: keep_all, pool: poetry, lang: ur}
+  fineweb2_verse:       {policy: keep_all, pool: poetry, lang: ur}
   leipzig_wikipedia: {policy: drop}
   leipzig_web:       {policy: drop}
 
@@ -84,11 +90,13 @@ blend:
   target_general_tokens: 300000000
   english_fraction: 0.10
   reservoir_per_source: 400000      # memory-bounded sampling pool per source
+  # Makhzan only has ~18.7M tokens, so its share is sized to what exists
+  # (0.07 * 270M = 18.9M); the remainder goes to the web pool.
   ratios:
     wikipedia: 0.30
-    makhzan: 0.15
-    web: 0.55
+    makhzan: 0.07
+    web: 0.63
+  # Dec 2026: the CC-100 / Leipzig / UFAL copies were lost; FineWeb-2 Urdu
+  # (already filtered and deduped) is now the whole web pool.
   web_subcaps:
-    cc100: 0.70
-    leipzig_newscrawl: 0.20
-    ufal: 0.10
+    fineweb2: 1.0

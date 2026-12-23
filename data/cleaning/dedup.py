@@ -70,6 +70,9 @@ _SOURCE_PRIORITY = {
     "rekhta_pranjalya_ghazals": 2,
     "rekhta_pranjalya_nazms": 3,
     "iqbal_kulliyat": 4,
+    "rekhta_crawl_ghazals": 2,
+    "rekhta_crawl_nazms": 3,
+    "fineweb2_verse": 5,
     "rekhta_pranjalya_shers": 10,
     "khurram_couplets": 11,
     "fizza_couplets": 12,
@@ -178,6 +181,7 @@ def dedup_split(
     for path in _ordered_sources(split_dir):
         source = _source_from_path(path)
         source_stats = SourceDedupStats()
+        source_lsh = None if source in near.skip_sources else lsh
         out_path = out_dir / split_dir.name / f"{source}.jsonl.gz"
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -204,7 +208,7 @@ def dedup_split(
                             source_stats.line_dupes += 1
                             continue
 
-                if lsh is not None:
+                if source_lsh is not None:
                     m = _minhash(text, near.num_perm, near.shingle_size)
                     if m is not None:
                         if lsh.query(m):
