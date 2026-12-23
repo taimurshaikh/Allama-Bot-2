@@ -34,6 +34,44 @@ unless dedup logic changes.
 `form` is inferred from title/filename markers (`غزل`, `ghazal`), not structural
 parsing.
 
+### Poetry expansion (2026-12-23)
+
+Added sources (all Urdu script; most are Rekhta scrapes, so they overlap):
+
+| Source file | Downloader | Unit |
+| --- | --- | --- |
+| `rekhta_pranjalya_{ghazals,nazms,shers}` | `download_rekhta_pranjalya.py` (HF `Pranjalya/ghazals-nazms-shers-rekhta`, `ur` field, all + top poets merged) | poem / sher |
+| `iqbal_kulliyat` | `download_iqbal_kulliyat.py` (HF `muneebable/Allama_Iqbal_Poetry-Kulliyat_e_qbal`) | poem, split heuristically |
+| `khurram_couplets` | `download_poetry_couplets.py` (HF `Khurram123/urdu-poetry-mega-corpus`) | sher |
+| `fizza_couplets` | `download_poetry_couplets.py` (GitHub `Fizza-Rubab/Poet-Ghazal-Dataset`) | sher |
+
+Measured after `clean.py` + `dedup.py` (Llama 3.1 tokenizer, no special tokens):
+
+| Source | Records kept | Tokens kept | Tokens before dedup |
+| --- | ---: | ---: | ---: |
+| ghazals_rekhta | 1,312 | 515,814 | 516,449 |
+| rekhta_pranjalya_ghazals | 9,726 | 3,375,041 | 3,711,891 |
+| rekhta_pranjalya_nazms | 2,583 | 1,241,685 | 1,259,624 |
+| iqbal_kulliyat | 562 | 153,543 | 236,836 |
+| rekhta_pranjalya_shers | 2,093 | 123,592 | 279,414 |
+| khurram_couplets | 12,577 | 609,774 | 1,445,096 |
+| fizza_couplets | 0 | 0 | 850,504 |
+| **Total** | **28,853** | **6,019,449** | 8,299,814 |
+
+Notes:
+
+- Poetry dedup now also runs at the line (misra) level, so a standalone
+  couplet already inside a kept poem is dropped (`dedup.poetry_lines` in
+  `pipeline.yaml`). Whole-poem sources are processed before couplet sources.
+- `fizza_couplets` is a strict subset of `khurram_couplets` (100% dropped);
+  its downloader is kept only for provenance.
+- Khurram's Latin-named "Allama Iqbal" bucket (12.5K couplets) is Iqbal's
+  *Persian* poetry and is skipped in the downloader.
+- `iqbal_kulliyat` has no poem boundaries in the source file; consecutive
+  untitled ghazals can end up merged in one record. ~17 records contain
+  Persian verses that Iqbal quotes inside Urdu books.
+- Couplet sources are ~12% of poetry tokens; whole poems dominate, as intended.
+
 Planned later: Ghalib, Iqbal, Faiz, Meer, Parveen Shakir (additional sources).
 
 ### Packaged counts (2026-06-08)

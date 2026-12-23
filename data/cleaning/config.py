@@ -67,11 +67,25 @@ class NearDedupConfig:
 
 
 @dataclass(frozen=True)
+class PoetryLineDedupConfig:
+    """Line-level (misra) dedup for the poetry split.
+
+    Catches the same sher appearing as a standalone couplet in one source and
+    inside a whole poem in another, which document-level dedup cannot see.
+    """
+
+    enabled: bool = True
+    min_words: int = 3          # shorter lines are ignored (too generic)
+    max_seen_frac: float = 0.5  # drop a record if >= this fraction of its lines were seen
+
+
+@dataclass(frozen=True)
 class DedupConfig:
     """Exact and near-duplicate removal settings."""
 
     exact: bool = True
     near: NearDedupConfig = field(default_factory=NearDedupConfig)
+    poetry_lines: PoetryLineDedupConfig = field(default_factory=PoetryLineDedupConfig)
 
 
 @dataclass(frozen=True)
@@ -161,6 +175,7 @@ def load_config(path: Path | None = None) -> PipelineConfig:
     dedup = DedupConfig(
         exact=raw.get("dedup", {}).get("exact", True),
         near=NearDedupConfig(**near_raw),
+        poetry_lines=PoetryLineDedupConfig(**raw.get("dedup", {}).get("poetry_lines", {})),
     )
 
     sources = {

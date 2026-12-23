@@ -50,6 +50,10 @@ dedup:
     num_perm: 128
     jaccard_threshold: 0.85
     keep: longest                   # representative kept within a near-dup cluster
+  poetry_lines:                     # poetry split only: misra-level dedup across sources
+    enabled: true
+    min_words: 3                    # ignore very short lines
+    max_seen_frac: 0.5              # drop a poem/couplet if >= half its lines were already kept
 
 # Per-source policy. policy is the only clean-stage knob:
 #   keep_all | cap -> source is cleaned; drop -> source is excluded entirely.
@@ -64,6 +68,12 @@ sources:
   leipzig_newscrawl: {policy: cap,      pool: web,        lang: ur}
   ufal:              {policy: cap,      pool: web,        lang: ur, overrides: {min_words: 6}}
   ghazals_rekhta:    {policy: keep_all, pool: poetry,     lang: ur}
+  rekhta_pranjalya_ghazals: {policy: keep_all, pool: poetry, lang: ur}
+  rekhta_pranjalya_nazms:   {policy: keep_all, pool: poetry, lang: ur}
+  rekhta_pranjalya_shers:   {policy: keep_all, pool: poetry, lang: ur}
+  iqbal_kulliyat:           {policy: keep_all, pool: poetry, lang: ur}
+  khurram_couplets:         {policy: keep_all, pool: poetry, lang: ur}
+  fizza_couplets:           {policy: keep_all, pool: poetry, lang: ur}
   leipzig_wikipedia: {policy: drop}
   leipzig_web:       {policy: drop}
 
