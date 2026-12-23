@@ -7,9 +7,13 @@ sites quote ghazals and nazms. This finds runs of lines that look like verse:
   stop (verse lines almost never do);
 - adjacent line lengths are similar (within ``LEN_RATIO`` in characters);
 - the run has at least ``MIN_LINES`` lines (two couplets);
-- rhyme: in at least ``RHYME_FRAC`` of the couplets, the second line shares its
-  last word (radif) or its last two letters (qafiya) with the run's most common
-  couplet ending. This separates ghazal-like text from lists and headlines.
+- no digits, list bullets or ellipses (lists, tables and headline feeds);
+- metre proxy: line lengths in characters vary little (coefficient of
+  variation <= ``MAX_LEN_CV``); verse in one metre has near-equal lines,
+  headline lists do not;
+- rhyme: in at least ``RHYME_FRAC`` of the couplets the second line ends in the
+  run's most common last word (radif), or in at least ``QAFIYA_FRAC`` of them
+  it ends in the same last two letters (qafiya).
 
 Each run becomes one poetry record (``form: "unknown"``). The poetry quality
 gate and the misra-level dedup against Rekhta run downstream as usual.
@@ -42,13 +46,27 @@ MAX_WORDS = 16
 MIN_LINES = 4
 LEN_RATIO = 1.8
 RHYME_FRAC = 0.6
+QAFIYA_FRAC = 0.8
+MAX_LEN_CV = 0.15
+_BAD_RE = re.compile(r"[0-9\u0660-\u0669\u06f0-\u06f9%\u2026\u2022|•]|^[-*–—]|\.\.\.")
 _LETTERS_RE = re.compile(r"[^\u0621-\u063a\u0641-\u064a\u0671-\u06d3 ]")
 _STOPS = ("\u06d4", ".", ":", "!", "\u061f", "?")
 
 
 def _is_verse_line(line: str) -> bool:
     n = len(line.split())
-    return MIN_WORDS <= n <= MAX_WORDS and not line.rstrip().endswith(_STOPS)
+    return (
+        MIN_WORDS <= n <= MAX_WORDS
+        and not line.rstrip().endswith(_STOPS)
+        and not _BAD_RE.search(line)
+    )
+
+
+def _uniform_lengths(lines: list[str]) -> bool:
+    lengths = [len(line) for line in lines]
+    mean = sum(lengths) / len(lengths)
+    var = sum((n - mean) ** 2 for n in lengths) / len(lengths)
+    return mean > 0 and (var**0.5) / mean <= MAX_LEN_CV
 
 
 def _ending(line: str) -> tuple[str, str]:
@@ -63,9 +81,9 @@ def rhymes(lines: list[str]) -> bool:
     seconds = [_ending(lines[i]) for i in range(1, len(lines), 2)]
     if len(seconds) < 2:
         return False
-    for idx in (0, 1):
-        common, count = Counter(e[idx] for e in seconds if e[idx]).most_common(1)[0] if any(e[idx] for e in seconds) else ("", 0)
-        if common and count / len(seconds) >= RHYME_FRAC:
+    for idx, need in ((0, RHYME_FRAC), (1, QAFIYA_FRAC)):
+        counts = Counter(e[idx] for e in seconds if e[idx])
+        if counts and counts.most_common(1)[0][1] / len(seconds) >= need:
             return True
     return False
 
@@ -77,7 +95,7 @@ def verse_runs(text: str) -> Iterator[list[str]]:
     def flush() -> Iterator[list[str]]:
         if len(run) >= MIN_LINES:
             lines = run[: len(run) - len(run) % 2]  # whole couplets only
-            if rhymes(lines):
+            if _uniform_lengths(lines) and rhymes(lines):
                 yield list(lines)
 
     for raw in text.split("\n"):

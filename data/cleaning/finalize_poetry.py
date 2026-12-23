@@ -14,6 +14,7 @@ Quality gate (poetry-specific, on top of the clean-stage filters):
 - ``latin`` / ``devanagari`` / ``mojibake``: Roman Urdu, Hindi script or broken
   encoding mixed into the poem.
 - ``persian``: no common Urdu function words but several Persian ones.
+- ``punjabi``: Shahmukhi Punjabi function words outnumber Urdu ones.
 - ``long_line``: a line longer than ``MAX_LINE_WORDS`` (merged misras or prose).
 - ``fragmented``: most lines are a single word (broken line splitting).
 - ``prose``: most lines end in a full stop (``۔``); verse lines almost never do.
@@ -69,6 +70,7 @@ _URDU_MARKERS = frozenset(
     "ہے ہیں ہو تھا تھی تھے کا کی کے میں نے سے کو کیا نہیں بھی تو یہ وہ اور".split()
 )
 _PERSIAN_MARKERS = frozenset("است را از چو اندر نیست ہست هست بود کجا ای".split())
+_PUNJABI_MARKERS = frozenset("وچ نوں نال تے دا دی دے ہور اوہ ایہہ کیتا سانوں تینوں مینوں توں اے سی".split())
 
 
 def quality_reason(text: str) -> str:
@@ -91,6 +93,10 @@ def quality_reason(text: str) -> str:
         and sum(w in _PERSIAN_MARKERS for w in words) >= 2
     ):
         return "persian"
+    pa = sum(w in _PUNJABI_MARKERS for w in words)
+    ur = sum(w in _URDU_MARKERS for w in words)
+    if pa >= 3 and pa > ur:
+        return "punjabi"
     lengths = [len(line.split()) for line in lines]
     if max(lengths) > MAX_LINE_WORDS:
         return "long_line"

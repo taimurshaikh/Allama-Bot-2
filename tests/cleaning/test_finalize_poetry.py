@@ -23,6 +23,7 @@ def test_malformed_records_are_flagged() -> None:
     assert quality_reason(GHAZAL + "\nदिल नादाँ") == "devanagari"
     assert quality_reason(GHAZAL + "\ndil-e-nadan tujhe hua kya hai") == "latin"
     assert quality_reason("علم را بر تن زنی مارے بود\nعلم را بر دل زنی یارے بود") == "persian"
+    assert quality_reason("رانجھا رانجھا کر دی نی میں آپے رانجھا ہوئی\nرانجھا میں وچ میں رانجھے وچ ہور خیال نہ کوئی") == "punjabi"
     assert quality_reason("یہ ایک نثر کا جملہ ہے۔\nیہ دوسرا جملہ ہے۔") == "prose"
     long = " ".join(["لفظ"] * 31)
     assert quality_reason(GHAZAL + "\n" + long) == "long_line"
