@@ -1,0 +1,11 @@
+---
+alwaysApply: true
+---
+
+When writing code:
+
+- use type hints
+- write docstrings
+- keep functions small
+- avoid premature abstractions
+- prefer readability
