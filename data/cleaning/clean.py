@@ -98,6 +98,19 @@ def _clean_one(record: dict) -> tuple[dict, str]:
     return record, check_document(text, filters, lang=lang)
 
 
+def _bounded_imap(pool, records, batch_size: int = 20_000):
+    """Ordered parallel map that reads at most ``batch_size`` records ahead.
+
+    ``Pool.imap`` consumes its input eagerly, which loads a multi-GB source
+    into memory; batching keeps memory flat.
+    """
+    while True:
+        batch = list(itertools.islice(records, batch_size))
+        if not batch:
+            return
+        yield from pool.map(_clean_one, batch, chunksize=256)
+
+
 def clean_source(
     path: Path,
     source: str,
@@ -131,7 +144,7 @@ def clean_source(
         _init_worker(worker_args)
         results = map(_clean_one, records)
     else:
-        results = pool.imap(_clean_one, records, chunksize=256)
+        results = _bounded_imap(pool, records)
     try:
         with gzip.open(out_path, "wt", encoding="utf-8") as out:
             for record, reason in tqdm(results, desc=f"clean {source}", unit="rec"):
