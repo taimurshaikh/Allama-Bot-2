@@ -122,7 +122,20 @@ HF_TOKEN=... .venv/bin/python data/package_dataset.py \
 Each cleaning stage accepts `--max-records` for a fast smoke test and writes an
 auditable report (`*_report.json` + `*_report.md`) next to its output.
 
+## Training and evaluation
+
+```bash
+pip install -r requirements-train.txt          # on a GPU box
+bash scripts/run_gpu_pipeline.sh setup         # then: smoke, cpt, sft, eval
+```
+
+Stage 1 continues pretraining Llama 3.1 8B on ~300M Urdu tokens (QLoRA), stage
+2 fine-tunes it on 37M tokens of poems, and `eval/` runs a blind A/B test
+against base Llama. Full guide, settings and cost: [docs/training.md](docs/training.md).
+
 ## Documentation
+
+- [docs/training.md](docs/training.md) - training stages, hyperparameters, eval, cost
 
 - [docs/phase1.md](docs/phase1.md) - Phase 1 spec (training, eval, deliverables)
 - [docs/vision.md](docs/vision.md) - long-term goals (Phase 1 vs Phase 2)

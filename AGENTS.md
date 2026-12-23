@@ -44,8 +44,8 @@ When making decisions:
 - Target total budget below $200.
 
 Current stage:
-DATA PIPELINE. Corpus collected and packaged (`data/dist/`); cleaning /
-down-sampling pipeline implemented (`data/cleaning/`). Next: run the cleaning
-pipeline at full scale, expand poetry data, then training-prep.
+TRAINING PREP DONE. Datasets built (docs/dataset.md); training, merge and eval
+code written and CPU-tested (docs/training.md). Next: GPU smoke test, then
+stage 1 CPT, stage 2 poetry SFT, blind A/B eval.
 
 Handoff details: `docs/status.md`

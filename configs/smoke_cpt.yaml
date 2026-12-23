@@ -1,0 +1,16 @@
+# GPU smoke test for stage 1 (~10 min, ~$0.50): 30 steps on a small slice.
+# Checks memory, throughput (tokens/sec in the log) and checkpoint saving
+# before paying for the full run.
+extends: cpt_llama31_8b.yaml
+output_dir: outputs/smoke-cpt
+data:
+  prepared_dir: data/prepared/smoke-cpt
+  max_train_docs: 20000
+  max_eval_docs: 100
+train:
+  max_steps: 30
+  eval_steps: 15
+  save_steps: 30
+  max_eval_chunks: 40
+merge:
+  output_dir: outputs/smoke-cpt-merged

@@ -1,0 +1,60 @@
+# Stage 1: Urdu continued pretraining (CPT) of Llama 3.1 8B with QLoRA.
+# Hardware target: one A100 80GB or H100 80GB. See docs/training.md.
+
+stage: cpt
+output_dir: outputs/cpt
+
+model:
+  name: unsloth/Meta-Llama-3.1-8B   # ungated mirror of meta-llama/Llama-3.1-8B (identical weights/tokenizer)
+  max_seq_length: 2048
+  load_in_4bit: true                # QLoRA: frozen NF4 base, bf16 adapters
+
+lora:
+  r: 128
+  alpha: 32
+  use_rslora: true                  # scale = alpha / sqrt(r) = 2.83, stable at high rank
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  # Train input embeddings and output head in full. Llama 3 spends 2 byte-level
+  # tokens on common Urdu letters (ہ ے ں ھ), and those rows are undertrained.
+  train_embeddings: true
+
+data:
+  prepared_dir: data/prepared/cpt
+  train_files:
+    - data/processed/general/fineweb2.jsonl.gz
+    - data/processed/general/wikipedia.jsonl.gz
+    - data/processed/general/makhzan.jsonl.gz
+    - data/processed/general/wikipedia_en.jsonl.gz
+  holdout_per_mille: 3              # ~0.3% of docs held out for CPT eval loss
+  max_eval_docs: 1000
+  eval_files:
+    poetry: data/dist/poetry_final/eval.jsonl.gz   # watch poetry loss during CPT
+
+train:
+  seed: 3407
+  num_train_epochs: 1
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 8    # 64 x 2048 = 131K tokens per step, ~2.3K steps
+  learning_rate: 5.0e-5             # LoRA matrices
+  embedding_learning_rate: 5.0e-6   # embed_tokens + lm_head (10x lower, Unsloth CPT guidance)
+  lr_scheduler_type: cosine
+  warmup_steps: 0.02                # float < 1 = fraction of total steps
+  weight_decay: 0.0
+  optim: adamw_8bit
+  max_grad_norm: 1.0
+  logging_steps: 10
+  eval_strategy: steps
+  eval_on_start: true               # step-0 eval = baseline loss before training
+  eval_steps: 250
+  per_device_eval_batch_size: 8
+  max_eval_chunks: 400              # cap per eval set to keep evals cheap
+  save_strategy: steps
+  save_steps: 250
+  save_total_limit: 3
+  packing: true
+  padding_free: true                # per-document attention via Unsloth varlen kernels
+  report_to: none                   # set to wandb or tensorboard if wanted
+
+merge:
+  output_dir: outputs/cpt-merged    # 16-bit "Allama-Bot Urdu Base", input to stage 2

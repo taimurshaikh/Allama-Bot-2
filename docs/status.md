@@ -12,6 +12,19 @@ Last updated: 2026-12-23
   crawl cache is under `poetry-corpus-2026-12-23/rekhta_crawl_cache/`.
 - Next: training prep (SFT formatter, eval prompts, QLoRA configs), then CPT.
 
+## Training prep done (Dec 23, 2026, evening)
+
+- `training/` (prepare_data, train, merge), `configs/` (CPT, SFT, smoke tests),
+  `eval/` (28 fixed prompts, generation, auto metrics, perplexity, blind A/B
+  sheet + scoring) and `scripts/run_gpu_pipeline.sh`. Guide: `docs/training.md`.
+- Tested on CPU: 43 unit tests plus an opt-in end-to-end run on a tiny model
+  (`ALLAMA_SLOW_TESTS=1`), including a check that merged weights match
+  base + adapter.
+- Measured: CPT 298.5M tokens (~2,324 steps), poetry 37.25M tokens (~581
+  steps/epoch). Llama 3's tokenizer spends ~3.1 tokens per Urdu word.
+- Estimated cost for one clean pass on an A100 80GB: ~$71-81 (~35 h). Not run
+  yet: needs a GPU rental, which needs Taimur's OK.
+
 ## Earlier notes (Dec 2026)
 
 - **Code restored.** Commit c07a3bb ("delete everything again lol", 2026-08-25)

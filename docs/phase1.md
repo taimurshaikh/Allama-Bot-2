@@ -163,10 +163,12 @@ Phase 1 training should not start until:
 
 | Prerequisite | Status (2026-07) | Target |
 | --- | --- | --- |
-| Cleaning pipeline run at full scale | Not yet run | ~300M-token CPT subset in `data/dist/general/` |
-| Poetry corpus expanded | ~517K tokens | 5–20M tokens in `data/dist/poetry/` |
-| Poetry SFT formatter | Not implemented | Script to emit raw-`text` JSONL for training (no prefix) |
-| Eval prompt set | Not created | 20–30 fixed prompts in `eval/` |
+| Cleaning pipeline run at full scale | Done (2026-12-23): 298.9M-token CPT corpus | ~300M-token CPT subset |
+| Poetry corpus expanded | Done (2026-12-23): 37.0M train tokens | 5–20M tokens |
+| Poetry SFT formatter | Done: `training/prepare_data.py` (BOS + poem + EOS, no prefix) | raw-text training data |
+| Eval prompt set | Done: 28 prompts in `eval/prompts.jsonl` + A/B harness | 20–30 fixed prompts in `eval/` |
+
+Training plan, settings and cost: [training.md](training.md).
 
 Poetry expansion is the main blocker for Stage 2. Priority poets: Ghalib, Iqbal,
 Faiz, Meer, Parveen Shakir. Reuse `data/poetry/common.py` schema.
@@ -198,9 +200,13 @@ Phase 2 adds controllability and UX on top of Phase 1 weights:
 
 Phase 2 should not begin until Phase 1 passes the blind preference eval.
 
-## Open decisions (resolve at training-prep)
+## Decisions made at training-prep (2026-12-23)
 
-- Exact LoRA rank, learning rate, and epoch count (start conservative).
-- Whether to merge LoRA adapters into base weights for publishing or ship adapter-only.
-- Train poetry SFT on full poems vs. sher-pair continuation pairs (or both).
-- HF model license (likely same as Llama 3.1 community license).
+- LoRA rank, LR, epochs: see `configs/` and [training.md](training.md)
+  (CPT r=128 rsLoRA + full embed/lm_head, LR 5e-5 / 5e-6, 1 epoch; SFT r=64,
+  LR 1e-4, 2 epochs with best-checkpoint selection).
+- Adapters are merged into bf16 weights after each stage (`training/merge.py`);
+  the merged SFT model is what gets published.
+- Poetry SFT trains on full poems (BOS + poem + EOS). Sher continuation works
+  from the same data because every poem is learned from its first misra.
+- Still open: HF model license (likely the Llama 3.1 community license).
