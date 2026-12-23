@@ -1,0 +1,10 @@
+# Data pipeline dependencies for Allama-Bot.
+# Extractors (data/extractors/*) use only the Python standard library.
+# The downloaders and the packaging/stats step need the packages below.
+
+datasets>=2.18.0          # HuggingFace datasets, used by download_ur_wikipedia.py
+transformers>=4.43.0      # Llama 3.1 tokenizer for token statistics
+tokenizers>=0.19.0        # fast tokenizer backend
+tqdm>=4.66.0              # progress bars during packaging
+datasketch>=1.6.0         # MinHash/LSH near-duplicate detection (cleaning stage)
+pyyaml>=6.0               # cleaning pipeline config parsing
