@@ -2,7 +2,17 @@
 
 Last updated: 2026-12-23
 
-## Where things stand (Dec 2026)
+## Where things stand (Dec 23, 2026, end of day)
+
+- **Both training datasets are built** (see `docs/dataset.md`, "Final
+  datasets"): poetry SFT set of **37.0M train / 0.75M eval tokens** with no
+  misra shared between splits, and a **298.9M-token CPT corpus** (FineWeb-2,
+  Urdu Wikipedia, Makhzan, 10% English replay) scrubbed of eval poems.
+- Copies are in the project files under `datasets-2026-12-23/`; the Rekhta
+  crawl cache is under `poetry-corpus-2026-12-23/rekhta_crawl_cache/`.
+- Next: training prep (SFT formatter, eval prompts, QLoRA configs), then CPT.
+
+## Earlier notes (Dec 2026)
 
 - **Code restored.** Commit c07a3bb ("delete everything again lol", 2026-08-25)
   removed every file from `master`. This branch restores the tree exactly as it

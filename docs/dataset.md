@@ -74,6 +74,56 @@ Notes:
 
 Planned later: Ghalib, Iqbal, Faiz, Meer, Parveen Shakir (additional sources).
 
+## Final datasets (2026-12-23)
+
+Built in one cloud session; copies live in the project files under
+`datasets-2026-12-23/` (data is not in git). Tokens are Llama 3.1 (measured with
+the identical ungated `unsloth/Meta-Llama-3.1-8B` tokenizer, no special tokens).
+
+### Poetry SFT set: `data/dist/poetry_final/` (`finalize_poetry.py`)
+
+| Split | Records | Tokens |
+| --- | ---: | ---: |
+| train | 117,669 | 37,018,965 |
+| eval | 2,331 | 752,346 |
+
+| Source | Train tokens | Notes |
+| --- | ---: | --- |
+| rekhta_crawl_ghazals | 23.5M | `crawl_rekhta.py`, 71.4K ghazals |
+| rekhta_crawl_nazms | 4.8M | 11.2K nazms |
+| fineweb2_verse | 3.6M | verse mined from FineWeb-2 (~93% precision on a 30-sample check) |
+| rekhta_pranjalya_ghazals | 3.3M | HF Pranjalya |
+| rekhta_pranjalya_nazms | 1.2M | |
+| ghazals_rekhta | 0.5M | original 1,314 ghazals |
+| iqbal_kulliyat | 0.13M | |
+| pranjalya shers + khurram couplets | 0.09M | almost all couplets were already inside crawled poems |
+
+Leakage and quality:
+
+- Eval = ~2% of whole poems, chosen by hashing the first misra (deterministic).
+  **0** misras are shared between train and eval; 343 train records that
+  shared a misra with an eval poem were removed.
+- Eval misras were also scrubbed from the CPT corpus (133 documents dropped
+  across the two runs).
+- Quality gate drops: low_urdu, Persian, Punjabi, prose, Latin, HTML,
+  mojibake, broken line splits. Almost all hits are FineWeb-2 verse; about 60
+  Rekhta records were dropped (mostly Persian pieces Iqbal quotes).
+- 7.2K misras still appear in more than one train record (poems sharing under
+  half their lines, e.g. variants or tazmeen); kept on purpose.
+
+### CPT corpus: `data/processed/general/` (`blend.py`)
+
+| Source | Docs | Tokens |
+| --- | ---: | ---: |
+| FineWeb-2 urd_Arab | 107,909 | 169.0M |
+| Urdu Wikipedia | 116,976 | 81.7M |
+| Makhzan | 6,180 | 17.7M |
+| English Wikipedia (replay) | 36,000 | 30.4M |
+| **Total** | 267,065 | **298.9M** |
+
+FineWeb-2 replaces the lost CC-100 / Leipzig / UFAL copies. Makhzan's share is
+sized to the ~18M tokens it actually has.
+
 ### Packaged counts (2026-06-08)
 
 | Split | Documents | Llama 3.1 tokens |

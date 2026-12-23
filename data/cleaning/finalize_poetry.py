@@ -17,7 +17,9 @@ Quality gate (poetry-specific, on top of the clean-stage filters):
 - ``punjabi``: Shahmukhi Punjabi function words outnumber Urdu ones.
 - ``long_line``: a line longer than ``MAX_LINE_WORDS`` (merged misras or prose).
 - ``fragmented``: most lines are a single word (broken line splitting).
-- ``prose``: most lines end in a full stop (``۔``); verse lines almost never do.
+- ``prose``: most lines contain a full stop (``۔``); verse lines rarely do.
+- ``low_urdu``: fewer than ``MIN_URDU_MARKERS_PER_LINE`` common Urdu function
+  words per line (Persian, Pashto, Saraiki and lists that slip the checks above).
 - ``too_few_lines``: fewer than two lines.
 
 Eval split: a deterministic ~``EVAL_PCT``% of whole poems (never couplets)
@@ -64,6 +66,7 @@ OUT_DIR = DATA_DIR / "dist" / "poetry_final"
 GENERAL_DIR = DATA_DIR / "processed" / "general"
 
 MAX_LINE_WORDS = 30
+MIN_URDU_MARKERS_PER_LINE = 0.3
 EVAL_PCT = 2.0
 EVAL_NEAR_JACCARD = 0.5
 COUPLET_SOURCES = {"rekhta_pranjalya_shers", "khurram_couplets", "fizza_couplets"}
@@ -73,10 +76,13 @@ _LATIN_RE = re.compile(r"[A-Za-z]")
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097f]")
 _MOJIBAKE_RE = re.compile(r"[\u00c0-\u00ff\ufffd]")
 _URDU_MARKERS = frozenset(
-    "ہے ہیں ہو تھا تھی تھے کا کی کے میں نے سے کو کیا نہیں بھی تو یہ وہ اور".split()
+    "ہے ہیں ہو تھا تھی تھے کا کی کے میں نے سے کو کیا نہیں بھی تو یہ وہ اور "
+    "رہا رہی رہے گا گی گے جب کب کہاں تم میرا تیرا مرا ترا مری تری مرے ترے".split()
 )
 _PERSIAN_MARKERS = frozenset("است را از چو اندر نیست ہست هست بود کجا ای".split())
-_PUNJABI_MARKERS = frozenset("وچ نوں نال تے دا دی دے ہور اوہ ایہہ کیتا سانوں تینوں مینوں توں اے سی".split())
+_PUNJABI_MARKERS = frozenset(
+    "وچ نوں نال دا ہور ایہہ کیتا سانوں تینوں مینوں ساڈے تہاڈے جیہڑا جیہڑے کدی ویکھ".split()
+)
 
 
 def quality_reason(text: str) -> str:
@@ -101,15 +107,19 @@ def quality_reason(text: str) -> str:
         return "persian"
     pa = sum(w in _PUNJABI_MARKERS for w in words)
     ur = sum(w in _URDU_MARKERS for w in words)
-    if pa >= 3 and pa > ur:
+    if pa >= 2 and 2 * pa >= ur:
         return "punjabi"
     lengths = [len(line.split()) for line in lines]
     if max(lengths) > MAX_LINE_WORDS:
         return "long_line"
     if len(lines) >= 4 and sum(n == 1 for n in lengths) / len(lines) > 0.6:
         return "fragmented"
-    if sum(line.rstrip().endswith(("\u06d4", ".")) for line in lines) / len(lines) > 0.5:
+    if sum("\u06d4" in line or line.rstrip().endswith(".") for line in lines) / len(lines) > 0.5:
         return "prose"
+    # Very short lines (children's verse, free verse) legitimately carry few
+    # function words, so the check only applies to full-length lines.
+    if sum(lengths) / len(lines) >= 4 and ur / len(lines) < MIN_URDU_MARKERS_PER_LINE:
+        return "low_urdu"
     return ""
 
 
