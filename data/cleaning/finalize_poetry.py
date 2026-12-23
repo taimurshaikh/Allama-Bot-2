@@ -25,6 +25,11 @@ chosen by hashing the poem's first misra. Any train record that shares a misra
 with an eval poem, or has word 5-gram Jaccard >= ``EVAL_NEAR_JACCARD`` with one,
 is dropped from train so the eval set measures generalisation, not recall.
 
+The same eval misras are also scrubbed from the blended general CPT corpus
+(``--scrub-general-dir``, default ``data/processed/general``): a general
+document is dropped if any of its lines is an eval misra, so continued
+pretraining never sees the held-out poems either.
+
 Usage::
 
     python data/cleaning/finalize_poetry.py --tokenizer unsloth/Meta-Llama-3.1-8B
@@ -56,6 +61,7 @@ from report import md_table, save_report
 DATA_DIR = Path(__file__).resolve().parents[1]
 DEDUP_DIR = DATA_DIR / "dedup" / "poetry"
 OUT_DIR = DATA_DIR / "dist" / "poetry_final"
+GENERAL_DIR = DATA_DIR / "processed" / "general"
 
 MAX_LINE_WORDS = 30
 EVAL_PCT = 2.0
@@ -130,7 +136,29 @@ def _write(path: Path, rows: list[dict]) -> None:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
-def finalize(in_dir: Path, out_dir: Path, tokenizer_name: str, seed: int) -> dict:
+def scrub_general(general_dir: Path, eval_keys: set[str], min_words: int) -> dict[str, dict[str, int]]:
+    """Drop general documents containing any eval misra; rewrite files in place."""
+    stats: dict[str, dict[str, int]] = {}
+    if not general_dir.exists():
+        return stats
+    for path in sorted(general_dir.glob("*.jsonl.gz")):
+        tmp = path.with_suffix(".tmp")
+        kept = dropped = 0
+        with gzip.open(tmp, "wt", encoding="utf-8") as out:
+            for rec in read_jsonl(path):
+                if any(k in eval_keys for k in poetry_line_keys(rec["text"], min_words)):
+                    dropped += 1
+                    continue
+                out.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                kept += 1
+        tmp.replace(path)
+        stats[_source_from_path(path)] = {"kept": kept, "dropped": dropped}
+    return stats
+
+
+def finalize(
+    in_dir: Path, out_dir: Path, tokenizer_name: str, seed: int, general_dir: Path | None = None
+) -> dict:
     cfg = load_config()
     min_words = cfg.dedup.poetry_lines.min_words
     drops: dict[str, Counter] = defaultdict(Counter)
@@ -178,6 +206,8 @@ def finalize(in_dir: Path, out_dir: Path, tokenizer_name: str, seed: int) -> dic
     shared_with_eval = sum(1 for k in eval_keys if k in train_keys)
     repeated_in_train = sum(1 for c in train_keys.values() if c > 1)
 
+    general_scrub = scrub_general(general_dir, eval_keys, min_words) if general_dir else {}
+
     random.Random(seed).shuffle(train_rows)
     _write(out_dir / "train.jsonl.gz", train_rows)
     _write(out_dir / "eval.jsonl.gz", eval_rows)
@@ -211,6 +241,7 @@ def finalize(in_dir: Path, out_dir: Path, tokenizer_name: str, seed: int) -> dic
         "eval": {"pct": EVAL_PCT, "near_jaccard": EVAL_NEAR_JACCARD},
         "leakage_removed_from_train": {"shared_misra": dict(leak_line), "near_dup": dict(leak_near)},
         "check_shared_misras_train_eval": shared_with_eval,
+        "general_scrub": general_scrub,
         "check_misras_repeated_within_train": repeated_in_train,
         "train_lines": total_lines,
         "by_source": by_source,
@@ -225,6 +256,9 @@ def finalize(in_dir: Path, out_dir: Path, tokenizer_name: str, seed: int) -> dic
 
 
 def render_markdown(r: dict) -> str:
+    scrub = r["general_scrub"]
+    scrub_total = sum(v["dropped"] for v in scrub.values())
+    scrub_detail = ", ".join(f"{k}={v['dropped']}" for k, v in scrub.items()) or "not run"
     out = ["# Final poetry dataset", "", f"- Generated: {r['created_at']}", f"- Tokenizer: `{r['tokenizer']}`", ""]
     out += ["## Totals", ""]
     out.append(md_table(["Split", "Records", "Tokens"], [[s, v["records"], v["tokens"]] for s, v in r["totals"].items()]))
@@ -250,6 +284,7 @@ def render_markdown(r: dict) -> str:
         f"- Misras appearing in more than one train record: {r['check_misras_repeated_within_train']}",
         f"- Train records removed for sharing a misra with eval: {sum(r['leakage_removed_from_train']['shared_misra'].values())}",
         f"- Train records removed as near-duplicates of eval (Jaccard >= {r['eval']['near_jaccard']}): {sum(r['leakage_removed_from_train']['near_dup'].values())}",
+        f"- General CPT documents dropped for containing an eval misra: {scrub_total} ({scrub_detail})",
     ]
     return "\n".join(out)
 
@@ -259,9 +294,12 @@ def main() -> None:
     parser.add_argument("--in-dir", type=Path, default=DEDUP_DIR)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
     parser.add_argument("--tokenizer", default=None, help="HF tokenizer id; defaults to pipeline.yaml (gated).")
+    parser.add_argument("--scrub-general-dir", type=Path, default=GENERAL_DIR)
     args = parser.parse_args()
     cfg = load_config()
-    report = finalize(args.in_dir, args.out_dir, args.tokenizer or cfg.tokenizer, cfg.seed)
+    report = finalize(
+        args.in_dir, args.out_dir, args.tokenizer or cfg.tokenizer, cfg.seed, args.scrub_general_dir
+    )
     save_report(args.out_dir / "report", report, render_markdown(report))
     print(render_markdown(report))
 

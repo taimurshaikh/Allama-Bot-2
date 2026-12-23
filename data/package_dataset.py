@@ -19,6 +19,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import os
 import math
 import sys
 from collections import Counter, defaultdict
@@ -40,7 +41,9 @@ except ImportError:  # tqdm is optional; fall back to a no-op.
 RAW_UR_DIR = Path(__file__).resolve().parent / "raw" / "ur"
 RAW_POETRY_DIR = Path(__file__).resolve().parent / "raw" / "poetry"
 DIST_DIR = Path(__file__).resolve().parent / "dist"
-TOKENIZER_NAME = "meta-llama/Llama-3.1-8B"
+# Override with an ungated mirror of the identical tokenizer when no HF token is
+# available, e.g. ALLAMA_TOKENIZER=unsloth/Meta-Llama-3.1-8B.
+TOKENIZER_NAME = os.environ.get("ALLAMA_TOKENIZER", "meta-llama/Llama-3.1-8B")
 GENERAL_SCHEMA = {"source": "str", "text": "str", "category": "str"}
 POETRY_SCHEMA = {"poet": "str", "form": "str", "text": "str"}
 SPLIT_SCHEMAS = {GENERAL: GENERAL_SCHEMA, POETRY: POETRY_SCHEMA}
