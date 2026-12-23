@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import html
+import http.client
 import importlib.util
 import json
 import random
@@ -106,7 +107,7 @@ class Fetcher:
                 if e.code == 404:
                     return None
                 backoff = 30 if e.code in (403, 429) else 5
-            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError, OSError):
                 backoff = 5
             time.sleep(backoff * (2**attempt) + random.random())
         return None
