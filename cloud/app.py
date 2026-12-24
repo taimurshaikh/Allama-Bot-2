@@ -50,6 +50,9 @@ ENV = {
     "PYTHONPATH": "/root/repo",
     "UNSLOTH_DISABLE_STATISTICS": "1",
     "USE_HUB_KERNELS": "NO",  # no runtime kernel downloads from the Hub
+    # Unsloth's per-block torch.compile recompiles without end on Gemma 4 with packed
+    # variable-length batches (GPU busy, no step finishes). Plain eager blocks: ~2K tok/s.
+    "UNSLOTH_BLOCK_COMPILE": "0",
 }
 os.environ.update({k: v for k, v in ENV.items() if k != "PYTHONPATH"})
 
