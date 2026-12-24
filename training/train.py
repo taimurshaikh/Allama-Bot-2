@@ -180,7 +180,7 @@ def training_kwargs(cfg: dict, cuda: bool, bf16: bool) -> dict:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", required=True)
-    ap.add_argument("--resume", action="store_true", help="resume from the last checkpoint in output_dir")
+    ap.add_argument("--resume", action="store_true", help="resume from the last checkpoint in output_dir (starts fresh if there is none)")
     ap.add_argument("overrides", nargs="*", help="dotted key=value overrides")
     args = ap.parse_args()
     cfg = load_config(args.config, args.overrides)
@@ -234,7 +234,14 @@ def main() -> None:
         model.print_trainable_parameters()
 
     t0 = time.time()
-    result = trainer.train(resume_from_checkpoint=True if args.resume else None)
+    resume_from = None
+    if args.resume:
+        from transformers.trainer_utils import get_last_checkpoint
+
+        out_dir = Path(get(cfg, "output_dir"))
+        resume_from = get_last_checkpoint(str(out_dir)) if out_dir.is_dir() else None
+        print(f"resuming from {resume_from}" if resume_from else "no checkpoint found, starting fresh")
+    result = trainer.train(resume_from_checkpoint=resume_from)
     elapsed = time.time() - t0
 
     out = Path(get(cfg, "output_dir"))

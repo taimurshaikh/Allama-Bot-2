@@ -89,7 +89,9 @@ def prepare(config: str, overrides: str = "") -> None:
 
 @app.function(image=image, volumes={"/vol": vol}, gpu=TRAIN_GPU, cpu=8, memory=65536, timeout=24 * 3600,
               restrict_modal_access=True)
-def train(config: str, overrides: str = "", resume: bool = False, env: str = "") -> None:
+def train(config: str, overrides: str = "", resume: bool = True, env: str = "") -> None:
+    # resume defaults to True so that a run Modal restarts after preemption picks up from its
+    # last checkpoint instead of starting over (and rotating the good checkpoints away).
     _run([sys.executable, "-m", "training.train", "--config", _cfg(config), *shlex.split(overrides),
           *(["--resume"] if resume else [])], env)
 
@@ -140,13 +142,13 @@ class Playground:
 
 
 @app.local_entrypoint()
-def main(step: str, config: str = "configs/sft_poetry.yaml", overrides: str = "", resume: bool = False,
+def main(step: str, config: str = "configs/sft_poetry.yaml", overrides: str = "", fresh: bool = False,
          args: str = "", cmd: str = "ls", env: str = ""):
     if step == "shell":
         print(shell.remote(cmd))
         return
     fn = {"prepare": lambda: prepare.spawn(config, overrides),
-          "train": lambda: train.spawn(config, overrides, resume, env),
+          "train": lambda: train.spawn(config, overrides, not fresh, env),
           "generate": lambda: generate.spawn(args),
           "ppl": lambda: ppl.spawn(args)}[step]
     call = fn()

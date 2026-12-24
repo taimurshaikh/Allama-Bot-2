@@ -198,7 +198,9 @@ modal run --detach cloud/app.py --step prepare --config configs/smoke_sft.yaml
 modal run --detach cloud/app.py --step train   --config configs/smoke_sft.yaml
 modal run --detach cloud/app.py --step prepare --config configs/sft_poetry.yaml
 modal run --detach cloud/app.py --step train   --config configs/sft_poetry.yaml
-modal run --detach cloud/app.py --step train   --config configs/sft_poetry.yaml --resume   # after an interruption
+# train always resumes from the newest checkpoint in output_dir if one exists, so a rerun after an
+# interruption (or Modal restarting a preempted GPU container) continues where it stopped.
+# Add --fresh to ignore old checkpoints (or delete output_dir first).
 modal run cloud/app.py --step shell --cmd "cat outputs/sft/run_summary.json"
 modal deploy cloud/app.py        # playground web page, see section 7
 ```
@@ -371,6 +373,6 @@ times faster if MoE QLoRA proves stable.
 | Recitation instead of writing (big models memorize Rekhta) | held-out prompts, copy badge in the playground, copy_rate metric, 2 epochs max, best checkpoint by eval loss |
 | Web-mined verse (1.9M tokens, ~93% clean) teaches noise | drop it from `poetry_final` and rerun (~$20) |
 | Packing cross-contamination | per-poem attention (`padding_free`), chunks never cross poem boundaries |
-| Run dies mid-way | checkpoints every 50 steps on the volume, `--resume` |
+| Run dies mid-way | checkpoints every 50 steps on the volume; Modal retries preempted containers and the train step resumes from the newest checkpoint automatically (first run, Dec 24, was preempted at step ~130) |
 | Unsloth version drift / compile bugs | versions pinned (`cloud/Dockerfile`, `requirements-train.txt`); block compile off; `backend: hf` fallback in the config |
 | Gemma 4 grammar slips in Urdu (gender agreement, oblique case) | check in the playground; CPT on the prepared 300M-token corpus is the fallback |
