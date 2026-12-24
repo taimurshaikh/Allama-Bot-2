@@ -21,7 +21,6 @@ Each generated poem is shown right-to-left with:
 adapter switched off, so fine-tuned and untouched base model sit side by side.
 """
 
-from __future__ import annotations
 
 import gzip
 import json
@@ -34,21 +33,54 @@ from modeling import doc_markers, load_causal_lm  # noqa: E402
 from textutil import ghazal_structure, norm_line, poem_lines, urdu_ratio  # noqa: E402
 
 
+def load_train_lines(train_file: str | None) -> set[str]:
+    """Normalized training misras of 4+ words, for the "copied" badge."""
+    lines: set[str] = set()
+    if train_file and Path(train_file).exists():
+        with gzip.open(train_file, "rt", encoding="utf-8") as f:
+            for raw in f:
+                for ln in poem_lines(json.loads(raw)["text"]):
+                    if len(ln.split()) >= 4:
+                        lines.add(norm_line(ln))
+    return lines
+
+
+def analyse_poem(prompt: str, completion: str, finished: bool, new_tokens: int, train_lines: set[str]) -> dict:
+    """Per-line structure of a generated poem: radif/qafiya kept, copied lines, ending."""
+    lines = poem_lines(prompt + completion)
+    n_prompt = len(poem_lines(prompt))
+    shape = ghazal_structure(lines)
+    out_lines = []
+    for i, ln in enumerate(lines):
+        keep = shape["keeps"].get(i)
+        out_lines.append({
+            "text": ln,
+            "from_prompt": i < n_prompt,
+            "copied": len(ln.split()) >= 4 and norm_line(ln) in train_lines,
+            "rhyme_line": keep is not None,
+            "keeps_radif": bool(keep and keep["radif"]),
+            "keeps_qafiya": bool(keep and keep["qafiya"]),
+        })
+    gen = [l for l in out_lines if not l["from_prompt"]]
+    return {
+        "lines": out_lines, "radif": " ".join(shape["radif"]), "qafiya": shape["qafiya"],
+        "finished": finished, "new_tokens": new_tokens,
+        "urdu_ratio": round(urdu_ratio(completion), 3),
+        "copied_lines": sum(l["copied"] for l in gen), "generated_lines": len(gen),
+    }
+
+
 class Poet:
-    def __init__(self, base: str, adapter: str | None, train_file: str | None, load_in_4bit: bool = False):
+    def __init__(self, base: str, adapter: str | None, train_file: str | None, load_in_4bit: bool = False,
+                 weights: str | None = None):
+        """``weights``: repo/dir to load instead of ``base`` (e.g. a pre-quantized NF4 copy)."""
         from transformers import AutoTokenizer
 
         self.base, self.adapter = base, adapter
         self.tok = AutoTokenizer.from_pretrained(adapter or base)
-        self.model = load_causal_lm(base, adapter=adapter, load_in_4bit=load_in_4bit)
+        self.model = load_causal_lm(weights or base, adapter=adapter, load_in_4bit=load_in_4bit and not weights)
         self.bos, self.eos = doc_markers(self.tok)
-        self.train_lines: set[str] = set()
-        if train_file and Path(train_file).exists():
-            with gzip.open(train_file, "rt", encoding="utf-8") as f:
-                for raw in f:
-                    for ln in poem_lines(json.loads(raw)["text"]):
-                        if len(ln.split()) >= 4:
-                            self.train_lines.add(norm_line(ln))
+        self.train_lines = load_train_lines(train_file)
 
     @classmethod
     def from_config(cls, config: str) -> "Poet":
@@ -58,9 +90,12 @@ class Poet:
         adapter = Path(get(cfg, "output_dir")) / "adapter"
         train_files = get(cfg, "data.train_files") or []
         # Serve the base in NF4 like training did: the adapter was learned against
-        # those weights, and a 31B model then fits a 48 GB GPU.
+        # those weights, and a 31B model then fits a 48 GB GPU. A pre-quantized copy
+        # (model.quantized_name) loads in a minute instead of quantizing 62 GB of bf16.
+        four_bit = bool(get(cfg, "model.load_in_4bit", False))
         return cls(get(cfg, "model.name"), str(adapter) if (adapter / "adapter_config.json").exists() else None,
-                   train_files[0] if train_files else None, bool(get(cfg, "model.load_in_4bit", False)))
+                   train_files[0] if train_files else None, four_bit,
+                   get(cfg, "model.quantized_name") if four_bit else None)
 
     def _generate(self, prompt: str, n: int, temperature: float, top_p: float, max_new_tokens: int,
                   seed: int) -> list[dict]:
@@ -82,27 +117,7 @@ class Poet:
         return poems
 
     def analyse(self, prompt: str, completion: str, finished: bool, new_tokens: int) -> dict:
-        lines = poem_lines(prompt + completion)
-        n_prompt = len(poem_lines(prompt))
-        shape = ghazal_structure(lines)
-        out_lines = []
-        for i, ln in enumerate(lines):
-            keep = shape["keeps"].get(i)
-            out_lines.append({
-                "text": ln,
-                "from_prompt": i < n_prompt,
-                "copied": len(ln.split()) >= 4 and norm_line(ln) in self.train_lines,
-                "rhyme_line": keep is not None,
-                "keeps_radif": bool(keep and keep["radif"]),
-                "keeps_qafiya": bool(keep and keep["qafiya"]),
-            })
-        gen = [l for l in out_lines if not l["from_prompt"]]
-        return {
-            "lines": out_lines, "radif": " ".join(shape["radif"]), "qafiya": shape["qafiya"],
-            "finished": finished, "new_tokens": new_tokens,
-            "urdu_ratio": round(urdu_ratio(completion), 3),
-            "copied_lines": sum(l["copied"] for l in gen), "generated_lines": len(gen),
-        }
+        return analyse_poem(prompt, completion, finished, new_tokens, self.train_lines)
 
     def generate(self, prompt: str, n: int = 3, temperature: float = 0.8, top_p: float = 0.95,
                  max_new_tokens: int = 200, compare_base: bool = False, seed: int = 1234) -> dict:
@@ -120,8 +135,12 @@ class Poet:
         return res
 
 
-def make_app(poet: Poet):
-    from fastapi import FastAPI
+def make_app(poet: Poet, access_key: str | None = None):
+    """FastAPI app for the playground. With ``access_key`` set, every request must
+    carry ``?key=<access_key>`` (the page keeps it on its API calls)."""
+    import hmac
+
+    from fastapi import FastAPI, Request
     from fastapi.responses import HTMLResponse
     from pydantic import BaseModel, Field
 
@@ -134,7 +153,15 @@ def make_app(poet: Poet):
         compare_base: bool = False
         seed: int = 1234
 
-    api = FastAPI(title="Allama-Bot playground")
+    api = FastAPI(title="Allama-Bot playground", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @api.middleware("http")
+    async def check_key(request: Request, call_next):
+        if access_key and not hmac.compare_digest(request.query_params.get("key", ""), access_key):
+            from fastapi.responses import PlainTextResponse
+
+            return PlainTextResponse("Forbidden: add ?key=<access key> to the URL.", status_code=403)
+        return await call_next(request)
 
     @api.get("/", response_class=HTMLResponse)
     def index() -> str:
@@ -240,7 +267,7 @@ function column(title, poems){
 $('go').addEventListener('click', async () => {
   $('go').disabled = true; $('status').textContent = 'Generating… (the first request after idle also loads the model, ~1–2 min)';
   try {
-    const r = await fetch('generate', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+    const r = await fetch('generate' + location.search, {  // keep ?config=... on parametrized deploymentsmethod: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
       prompt: $('prompt').value, n: +$('n').value, temperature: +$('temp').value, top_p: +$('topp').value,
       max_new_tokens: +$('mnt').value, compare_base: $('cmp').checked, seed: +$('seed').value})});
     if (!r.ok) throw new Error(await r.text());
@@ -262,8 +289,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/sft_poetry.yaml")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--key", help="require ?key=<this> on every request")
     args = ap.parse_args()
-    uvicorn.run(make_app(Poet.from_config(args.config)), host="0.0.0.0", port=args.port)
+    uvicorn.run(make_app(Poet.from_config(args.config), args.key), host="0.0.0.0", port=args.port)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,9 @@ model:
   name: google/gemma-4-31B          # pretrained (not instruct) checkpoint; dense 31B
   max_seq_length: 2048              # Gemma tokens; ~5,600 Urdu characters, 99%+ of poems fit whole
   load_in_4bit: true                # QLoRA: frozen NF4 base, bf16 adapters
+  # The same weights pre-quantized to NF4. Unsloth trains on this copy; the
+  # playground loads it too (fast start, identical base to the one trained on).
+  quantized_name: unsloth/gemma-4-31B-unsloth-bnb-4bit
 
 lora:
   r: 64

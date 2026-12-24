@@ -96,3 +96,29 @@ def test_ghazal_structure_finds_radif_and_qafiya():
     broken = ghazal_structure(poem[:3] + ["یہ کوئی اور بات ہے"])
     assert not broken["keeps"][3]["radif"]
     assert ghazal_structure(["ایک ہی مصرع"])["radif"] == []
+
+
+def test_playground_app_key_and_analysis():
+    import pytest
+
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+    from playground import analyse_poem, make_app
+
+    poem = analyse_poem("دل ناداں تجھے ہوا کیا ہے\n", "آخر اس درد کی دوا کیا ہے", True, 9,
+                        {"آخر اس درد کی دوا کیا ہے"})
+    assert poem["radif"] == "کیا ہے" and poem["copied_lines"] == 1 and poem["generated_lines"] == 1
+    assert poem["lines"][0]["from_prompt"] and not poem["lines"][1]["from_prompt"]
+
+    class FakePoet:
+        base, adapter = "base", None
+
+        def generate(self, **kw):
+            return {"prompt": kw["prompt"], "n": kw["n"]}
+
+    client = TestClient(make_app(FakePoet(), "k"))
+    assert client.get("/").status_code == 403
+    assert client.get("/?key=k").status_code == 200
+    assert client.post("/generate?key=k", json={"prompt": "x", "n": 2}).json() == {"prompt": "x", "n": 2}
+    assert client.post("/generate?key=k", json={"n": 99}).status_code == 422

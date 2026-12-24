@@ -300,9 +300,18 @@ not 60% from 65%.
 ## 7. The poem playground (`eval/playground.py`)
 
 A one-page web app for looking at what the model writes and judging whether it
-is valid poetry. `modal deploy cloud/app.py` prints its URL; the GPU container
-starts on the first request (1-2 minutes to load the model) and shuts down after
-10 idle minutes. Locally on a GPU box: `python eval/playground.py`.
+is valid poetry. `modal deploy cloud/app.py` prints its URL. The URL is public,
+so every request needs `?key=<access key>`; the key lives in the Modal secret
+`allama-playground` (`modal secret create allama-playground
+ALLAMA_PLAYGROUND_KEY=<random string>`). The L40S container starts on the first
+request (~35 s: it loads the pre-quantized NF4 base plus the adapter) and shuts
+down after 10 idle minutes. A request for 3 samples of ~200 tokens takes 15-30 s.
+Add `&config=configs/smoke_sft.yaml` to try another run's adapter. Locally on a
+GPU box: `python eval/playground.py --key <key>`.
+
+The deployed page serves `configs/sft_poetry.yaml`: the base model alone until
+`outputs/sft/adapter` exists, then base + adapter (a container started before
+the adapter was written keeps serving the base until it idles out).
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐

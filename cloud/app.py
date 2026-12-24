@@ -114,15 +114,20 @@ def shell(cmd: str) -> str:
 
 
 # --- Poem playground: a web page to generate from the fine-tuned model ---------------------------
+# The deployed URL serves configs/sft_poetry.yaml (base + outputs/sft/adapter once it exists).
+# Another run: append ?config=configs/smoke_sft.yaml to the URL (its own container pool).
 
+# The URL is public, so the page requires ?key=<ALLAMA_PLAYGROUND_KEY>, stored in the Modal
+# secret "allama-playground" (create once: modal secret create allama-playground ALLAMA_PLAYGROUND_KEY=...).
 @app.cls(image=image, volumes={"/vol": vol}, gpu=SERVE_GPU, timeout=1800, scaledown_window=600,
-         restrict_modal_access=True)
+         secrets=[modal.Secret.from_name("allama-playground")], restrict_modal_access=True)
 class Playground:
     config: str = modal.parameter(default="configs/sft_poetry.yaml")
 
     @modal.enter()
     def load(self) -> None:
         os.chdir(WORK)
+        sys.path.insert(0, "/root/repo")
         from eval.playground import Poet
 
         self.poet = Poet.from_config(_cfg(self.config))
@@ -131,7 +136,7 @@ class Playground:
     def web(self):
         from eval.playground import make_app
 
-        return make_app(self.poet)
+        return make_app(self.poet, os.environ["ALLAMA_PLAYGROUND_KEY"])
 
 
 @app.local_entrypoint()
