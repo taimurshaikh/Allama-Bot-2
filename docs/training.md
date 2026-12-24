@@ -180,6 +180,45 @@ What to watch in `outputs/sft/run_summary.json` and the checkpoints'
 * A train loss falling well below eval loss in epoch 2 means memorization; the
   best checkpoint is then an earlier one.
 
+### 4.1 Result of the first full run (Dec 24, 2026)
+
+Run on one H100, 574 steps (2 epochs, 37.6M tokens seen), 4.5 h of training at
+~2,300 tokens/s. Modal preempted the container once at step ~130; it resumed
+from checkpoint 100 (the train step now does this automatically).
+
+| Step | 0 | 50 | 100 | 150 | 200 | 250 | 300 | 350 | 400 | 450 | 500 | 550 | 574 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Eval loss (nats/token) | 2.802 | 2.513 | 2.449 | 2.405 | 2.375 | 2.353 | 2.337 | 2.324 | 2.312 | 2.306 | 2.302 | 2.300 | 2.300 |
+| Train loss (mean of previous 50 steps) | | 2.640 | 2.480 | 2.419 | 2.393 | 2.361 | 2.331 | 2.261 | 2.256 | 2.252 | 2.241 | 2.236 | |
+
+Reading it:
+* Eval loss fell 18% (perplexity 16.5 to 10.0 per token). Most of the gain is
+  in the first 100 steps: the model learns the *format* (one misra per line, no
+  poet names, no prose) quickly, then slowly gets better at the content.
+* In epoch 2 (from step ~290) train loss drops ~0.07 below eval loss while eval
+  loss barely moves (2.337 to 2.300). That is the start of memorization; a third
+  epoch would not help. Best checkpoint: 550 (2.2999), identical to the final one.
+* Roughly converted with the step-0 baseline of 1.42 bits/char, the tuned model
+  is at about 1.17 bits/char on the held-out poems.
+* Adapter: `outputs/sft/adapter` on the Modal volume (the playground loads it by
+  default). Summary: `outputs/sft/run_summary.json`.
+
+* Playground check on 12 held-out prompts (3 empty, 9 misras), 2 samples each,
+  200 new tokens, temperature 0.8, fine-tuned vs base on the same seeds:
+
+  | | Fine-tuned | Base |
+  | --- | ---: | ---: |
+  | Samples that form a ghazal (radif found) | 18 / 24 | 10 / 24 |
+  | Rhyme lines keeping the radif | 96% (121/126) | 43% (28/65) |
+  | Rhyme lines keeping the qafiya (spelling heuristic) | 62% (78/126) | 17% (11/65) |
+  | Lines copied verbatim from the training set | 0 / 302 | 0 / 287 |
+  | Lines with bracketed poet names etc. | 0 | 54 |
+
+  The best samples are full, original ghazals that hold radif and qafiya for
+  six shers (e.g. from the misra "ہماری آنکھ میں ٹھہرا ہوا سمندر تھا"). Weak
+  spots seen: some samples drift into repeating one line pattern, and meter
+  (bahr) is not checked by anything yet. That needs a human read or the blind A/B.
+
 ## 5. Running on Modal
 
 All state lives on the Modal volume `allama-bot`: data under
@@ -357,7 +396,7 @@ Gemma 4 31B QLoRA on one H100 (32.6 s per 65K-token step).
 | --- | ---: | ---: | ---: |
 | Base-model bake-off (10 models, A100s) | 10 x 0.4M | ~2 | ~$6 |
 | Smoke tests (H100, incl. first weight download) | 0.3M x 2 | ~0.7 | ~$3 |
-| Fine-tune, 2 epochs (H100) | 37.3M | ~5.2 train + ~0.4 eval | ~$22 |
+| Fine-tune, 2 epochs (H100), actual | 37.6M | 4.5 train + ~0.5 eval + ~0.3 lost to preemption | ~$21 |
 | Playground (L40S, only while in use) | | ~1 | ~$2 |
 | Eval generations + perplexity (H100) | small | ~1 | ~$4 |
 | **Total so far + one full pass** | | | **~$37** |

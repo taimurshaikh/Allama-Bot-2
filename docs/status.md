@@ -19,6 +19,13 @@ Last updated: 2026-12-24
   badge, and fine-tuned vs base side by side. The "old visualizer" Taimur
   remembered is not in the history of this repo or of the 2024 Allama-Bot repo,
   so this is new.
+- **First full fine-tune done** (Dec 24, ~12:20 UTC): 2 epochs, eval loss
+  2.80 to 2.30 nats/token (perplexity 16.5 to 10.0), ~$21 on one H100. On 12
+  held-out prompts the tuned model keeps the radif on 96% of rhyme lines (base
+  43%), copies no training lines and never adds poet names. Details:
+  `docs/training.md` section 4.1. Adapter: `outputs/sft/adapter` on the volume.
+- Next: Taimur reads samples in the playground; then the blind A/B
+  (`eval/make_ab.py`), and a meter (bahr) check if outputs look good.
 - Tests: 45 pass (`python -m pytest tests/`), including the CPU end-to-end run
   with a tiny Gemma-shaped model (`ALLAMA_SLOW_TESTS=1`).
 
