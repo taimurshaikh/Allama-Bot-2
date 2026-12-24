@@ -1,0 +1,66 @@
+{
+ "label": "gemma-4-e4b",
+ "repo": "google/gemma-4-E4B",
+ "params_b": 8.0,
+ "active_b": 4.0,
+ "docs": 2331,
+ "bits_per_char": 1.7162056428204577,
+ "nll_per_token": 3.286214018481052,
+ "tokens_per_char": 0.361991974926793,
+ "bits_per_char_by_form": {
+  "nazm": 1.6499140728366395,
+  "unknown": 1.8534266730333993,
+  "ghazal": 1.7119655942852092
+ },
+ "chars_by_form": {
+  "nazm": 171440.0,
+  "unknown": 105776.0,
+  "ghazal": 742837.0
+ },
+ "load_s": 13.253355503082275,
+ "score_s": 30.61715340614319,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "peak_mem_gb": 52.298225152,
+ "samples": [
+  {
+   "prompt": "",
+   "completion": "The <b>West Virginia State Road 45</b> is a state road in the U.S. state of West Virginia . It runs through the towns of Fairmont , Rivesville and Jane Lew .\n\n<h2>course</h2>\n\nThe route begins at the interchange of the State Roads 250 , 219 and 22 in Fairmont and runs in a northeasterly direction across a viaduct over the Monongahela River . After 0.6 kilometers the route leaves the city. After another 1.5 kilometers it passes the interchange with US Highway 250 and a little further on with State Route 7 . It then passes the interchanges with State Roads 24 and 129 , then runs in a north-westerly direction and then"
+  },
+  {
+   "prompt": "",
+   "completion": "This summer I had the opportunity to travel to Scotland as part of a student exchange. I had a fantastic time and I've wanted to write about it ever since I got back to Australia.\n\nWe're a group of students from the University of Melbourne, Victoria and we were lucky enough to be able to visit the University of St. Andrews in Scotland.\n\nOne of the first things we did in St. Andrews was to take a tour of the University and a bit of the town centre. It was pretty cool to see where a lot of the famous alumni got their education. The University of St. Andrews has a history dating back over 600 years.\n\nThe next day was the day that we all had been waiting for. It was the day that we would visit the"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "تو تو کیا جان دے گیا ہے\n\nکہ دل کے دامن میں گلہے ہی گلے\n\nخون لہو سے رنگے ہی رنگے\n\nمجھ کو کس سے کہوں درد سے\nجو ہو دل میں پنہاں\n\nپھولوں کی خوشبو سے\nجو نہ پانا چاہاں\n\nآج کو میرے دل کو\nمگر آج کو میرے دل کو\n\nتو نے تو کیا گیا ہے\nکہ دل کے دامن میں گلہے ہی گلے\nخون لہو سے رنگے ہی رنگے\n\nدل ناداں تجھے ہوا کیا ہے\nدل ناداں تجھے ہوا کیا ہے\n\nآج کو میرے دل کو\nتو نے تو کیا گیا ہے\n\nکہ دل کے دامن میں گلہے ہی گلے\nخ"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "پھٹے ہیں پردے چہرہءِ سخی کے\n(امروہوی)\n\nسجا تھا عالم تجھے\nدیکھ کہ کیا ہوا گیا\nمیں بکھر گیا ہوں\nمیں بکھر گیا ہوں\n(امروہوی)\n\nبھاگ بھاگ کہ بھاگ گیا\nبھاگ گیا دل مجھ کو\nمگر یہ بتا گیا\nبھاگ بھاگ کہ بھاگ گیا\n(امروہوی)\n\nہوئے ہیں غم ہم سے بھی\nمگر وہ ہوا کیا\n(امروہوی)\n\nکیا ہوا ہے کس نے کیا کیا\nکون کہتا ہے کون کہتا ہے\nکون کہتا ہے کون کہتا ہے\nمیں سوچتا ہوں تو سوچتا"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے مرے ارمان لیکن پھر بھی کم نکلے\n\nجاں میں تھکا ہی سہی لیکن جاں میں زندہ رہوں گا\nمجھ میں ہے جو کچھ باقی وہ بھی اللہ کو دے دوں گا\nاسے یاد کر کے میں جانتا ہوں وہ مجھے یاد کرے گی\nمیں اپنا پیارا ہوں اس سے کہوں گا وہ میرا رہے گی\n\nہم تو اک محو خیال ہیں اک لمحہ لمحہ تو بس اک لمحہ ہے\nہر لمحہ میں کھوئے ہوئے ہیں ہم تو اک محو خیال ہیں\n\nہم نے بہت سُنا ہے بہت سنا ہے ہم نے\nکہ ہر عاشق کو ایک روز اپنی محبوب ملے گی\n\nاگر تم نے مجھے سننا ہے تو سن لو\nدیکھ کر تمہیں مجھے اپنے پیارے لگیں"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے مرے ارمان لیکن پھر بھی کم نکلے\n\n\n\nاللہ کی رحمتوں کی انتہا نہیں\nاس کے لطف و کرم کی گنجائش نہیں\nہم ایسے بے وقوف ہیں کہ سوچتے ہیں\nیہ اللہ کا بندہ کیا چیز ہے\n\n\n\nاللہ نے جب سب کچھ کردیا\nتو پھر میرے لئے کیا باقی رہ گیا\nاللہ نے میرے لئے جب سب کچھ کیا\nتو پھر میں نے کیا کیا\n\n\n\nاللہ کے نام کی چادر ڈالیں\nاللہ کے نام کی ڈور لٹکا دیں\nاللہ کے نام کی گود دیجئے\nاللہ کے نام کی اولاد پالیں\n\n\n\nاللہ کی مہربانی ہے کہ\nاس نے مجھے ایک ایسی جرات عطا کی\nجو مجھ کو اپنے اندر کی حقیقت"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکہ جس کے لئے وہ پہلو نشیں ہوتا تھا\nوہ آج اسی کے پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکہ جس کے لئے وہ پہلو نشیں ہوتا تھا\nوہ آج اسی کے پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکہ جس کے لئے وہ پہلو نشیں ہوتا تھا\nوہ آج اسی کے پہلو نشیں رہے\nکچھ اس ادا سے آج وہ پہلو نشیں رہے\nکچھ اس"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "مجنہ ہنستا ہے مگر آنسوؤں میں ڈوبا\n\nآج آنکھوں میں آنسو تھے\nاور آپ کے چہرے پر لبھنشیں\n\nکیا بات ہے آپ کی\nپہلے ہنستے تھے اب روتے ہیں\n\nہر چیز کو اپنی بات میں شامل کرنے والا\nمحبت کا شکار کبھی ہوتا تو کبھی ہوتا\n\nآہستہ سے رونا سیکھنا ہے\nتاکہ آخری وقت تک وہ بھی نہ سنیں"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "کچھ ایسی کہ جیسے طوفان اچھل پڑا ہو\n\nجاں میں آگ لگی ہے اک طوفان اٹھا ہے\nبزم غم کی لہریں ہر سو موجیں لگ رہی ہیں\n\nبزم غم میں طوفان کی لہریں اٹھ رہی ہیں\nبزم غم میں غم کے طوفان اٹھ رہے ہیں\n\nطوفان اٹھتا ہے تو اک جنگل سے گزرتا ہے\nاور کوئی تو ہو جو اسے دور کرے\n\nہر بزم میں اک طوفان اٹھتا ہے\nہر بزم میں غم کا طوفان اٹھتا ہے\n\nآج کے طوفان سے کوئی پوچھے\nکہاں گئے وہ طوفان کے سردار\n\nلوٹ کے آئی ہیں ساری یادیں\nایک ایک کر کے طوفان"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "پھولوں کی مہکوں میں تری آنکھیں یاد آئی\n\nغم کی بات ہم سے بھی تھی تو اس نے نہ سنی\nہم سے پوچھو تو ہمیں بھی ہم سے ہی یاد آئی\n\nدل میں تجھ پہ بہت بھاری تھی مری عادت\nاس نے تیری عادت نے مری عادت بنائی\n\nکیسی خبریں لے کر آئے مجھ تک رفیق\nمجھے تو نے تو اس نے تمہیں یاد کرایا\n\nتمہارے نام کی چاندنی ہے رات کے اندھیرے میں\nتجھ کو یاد کر کے مجھے بھی اپنا یاد کرایا\n\nتمہارے نام کی چاندنی ہے رات کے اندھیرے میں\nتجھ کو یاد کر کے مجھے بھی اپنا یاد کرایا\n\nمیں نے سچ بولا تو نے جھ"
+  }
+ ]
+}

@@ -1,50 +1,45 @@
 # Training and evaluation (Phase 1)
 
 This is the guide to everything between "datasets built" and "model passes the
-blind test": how the data is formatted, what each training stage does and why
-its settings are what they are, how the eval works, and what a run costs.
+blind test": how the data is formatted, what the fine-tune does and why its
+settings are what they are, how to run it on Modal, how to look at the outputs,
+and what it costs.
 
 Code: `training/` (data prep, training, merge), `configs/` (one YAML per run),
-`eval/` (prompts, generation, metrics, A/B), `scripts/run_gpu_pipeline.sh`
-(the runbook). Status as of 2026-12-23: everything is written and tested on CPU
-with a tiny model. No GPU run has happened yet.
+`cloud/app.py` (Modal: every GPU step and the playground), `eval/` (prompts,
+generation, metrics, A/B, playground). Why Gemma 4 31B: `docs/base_model.md`.
 
 ## 1. The big picture
 
 ```
-                 ┌──────────────────────────────┐
-                 │ Llama 3.1 8B base (English-  │
-                 │ heavy, weak Urdu)            │
-                 └──────────────┬───────────────┘
-                                │  Stage 1: CPT, 298.5M tokens, 1 epoch
-                                │  QLoRA r=128 + full embed/lm_head
-                                ▼
-                 ┌──────────────────────────────┐
-                 │ Allama-Bot Urdu Base         │  outputs/cpt-merged
-                 │ (fluent Urdu prose + verse)  │
-                 └──────────────┬───────────────┘
-                                │  Stage 2: poetry SFT, 37.25M tokens, 2 epochs
-                                │  QLoRA r=64, fresh adapter
-                                ▼
-                 ┌──────────────────────────────┐
-                 │ Allama-Bot Poetry Base v1    │  outputs/sft-merged
-                 │ (completion model)           │
-                 └──────────────┬───────────────┘
-                                │  eval: perplexity, auto metrics,
-                                ▼  blind A/B vs base Llama (bar: 60%)
+        ┌──────────────────────────────────┐
+        │ Gemma 4 31B, pretrained base      │  google/gemma-4-31B
+        │ (best zero-shot Urdu poetry of    │  1.42 bits/char on held-out poems
+        │  10 open models; docs/base_model) │
+        └────────────────┬─────────────────┘
+                         │  Poetry fine-tune: 18.66M tokens of whole poems, 2 epochs
+                         │  QLoRA r=64 on all linear layers, frozen NF4 base
+                         ▼
+        ┌──────────────────────────────────┐
+        │ Allama-Bot Poetry Base v1         │  outputs/sft/adapter (+ optional merge)
+        │ (completion model)                │
+        └────────────────┬─────────────────┘
+                         │  playground (hands-on), perplexity, auto metrics,
+                         ▼  blind A/B vs base Gemma (bar: 60%)
 ```
 
-Both stages use the **same objective**: predict the next token, loss on every
-token. There is no chat template and no prompt masking anywhere. "SFT" here
-just means "a second, smaller round of language modeling on poems only". What
-makes stage 2 different is the data, a fresh adapter, and a higher learning
-rate.
+The objective is plain **next-token prediction with loss on every token**. No
+chat template, no prompt masking. "SFT" here just means "language modeling on
+poems only". The model learns the *shape* of Urdu poetry: misras, couplets,
+radif, qafiya, meter, the maqta with the takhallus, and when a poem ends.
 
-Why two stages instead of one? Stage 1 teaches the model Urdu itself:
-vocabulary, grammar, idiom, register, from 300M tokens of prose. Stage 2 then
-only has to teach the *shape* of poetry (misras, radif, qafiya, meter, the
-maqta with the takhallus). Poetry alone (37M tokens) is too little to also
-teach the language. Qalb and Alif used the same split.
+**Why no continued-pretraining (CPT) stage any more?** The old plan spent ~$70
+teaching Llama 3.1 8B Urdu prose first, because Llama barely knew Urdu (1.96
+bits/char, 3 tokens per word). Gemma 4 31B already predicts held-out poems far
+better (1.42) and its tokenizer covers Urdu natively, so the poetry fine-tune
+can go straight on the base. The 300M-token CPT corpus is still built
+(`docs/cleaning.md`) and the training code can run it with a config, if the
+fine-tuned model shows grammar or vocabulary errors.
 
 ## 2. Data format
 
@@ -53,8 +48,8 @@ teach the language. Qalb and Alif used the same split.
 Every document (a poem, a Wikipedia article, a news story) becomes:
 
 ```
-<|begin_of_text|> غم جب ان کا دیا ہوا غم ہے \n حیف اس آنکھ پر جو پر نم ہے \n ... <|end_of_text|>
-      BOS                     misra 1                     misra 2                     EOS
+<bos> غم جب ان کا دیا ہوا غم ہے \n حیف اس آنکھ پر جو پر نم ہے \n ... <eos>
+  BOS              misra 1                       misra 2               EOS
 ```
 
 This one choice gives the two inference modes from `docs/phase1.md` for free:
@@ -67,8 +62,9 @@ This one choice gives the two inference modes from `docs/phase1.md` for free:
 
 ### 2.2 Long documents are split at line breaks
 
-The context window is 2,048 tokens. 99% of poems are shorter (median 297
-tokens, p99 972), but 121 long nazms and many prose articles are not. They are
+The context window is 2,048 Gemma tokens (about 5,600 Urdu characters). Almost
+every poem is far shorter (median 147 tokens, p99 493); only 3 long nazms hit
+the limit. They are
 cut into chunks of at most 2,048 tokens, **right after a newline** so a chunk
 never starts mid-misra:
 
@@ -81,7 +77,10 @@ chunk 2:     l61 \n ... l95 EOS                    ← no BOS, has EOS
 
 Only the first chunk keeps BOS and only the last keeps EOS, so the model never
 sees a fake "poem starts here" or "poem ends here". (`training/data.py:split_ids`,
-tested in `tests/training/test_data.py`.)
+tested in `tests/training/test_data.py`.) Gemma has a real `<bos>`; for a
+BOS-less tokenizer such as Qwen's, `<|endoftext|>` doubles as the start marker
+(`eval/modeling.py:doc_markers`), which is how those models separate
+pretraining documents.
 
 ### 2.3 Packing: many short poems per 2,048-token row
 
@@ -103,119 +102,118 @@ chunk already fits in 2,048 tokens, BFD never truncates anything.
 
 ### 2.4 What the prepared data looks like
 
-`python -m training.prepare_data --config <cfg>` tokenizes once on CPU and saves
-HF datasets to `data/prepared/<stage>/`. Measured on the real data (Dec 23):
+`python -m training.prepare_data --config configs/sft_poetry.yaml` tokenizes
+once on CPU and saves HF datasets to `data/prepared/sft/`. Measured with the
+Gemma 4 tokenizer (Dec 24):
 
-| Set | Chunks | Tokens | Steps/epoch |
+| Set | Chunks | Tokens | Median / p99 length | Steps/epoch |
+| --- | ---: | ---: | ---: | ---: |
+| Poetry train | 117,692 | 18,659,866 | 147 / 493 | ~291 (65K tokens/step) |
+| Poetry eval | 2,334 | 379,411 | 149 / 510 | eval only |
+
+Train tokens by source: Rekhta crawl ghazals 11.7M, Rekhta crawl nazms 2.5M,
+web-mined verse 1.9M, Pranjalya ghazals 1.6M, Pranjalya nazms 0.6M, others 0.4M.
+
+### 2.5 Why the tokenizer matters
+
+Gemma's 262K-token vocabulary was built for many scripts, Urdu included:
+
+| Tokenizer | Tokens per Urdu word | Tokens per misra | Words split into 3+ tokens |
 | --- | ---: | ---: | ---: |
-| CPT train | 338,910 | 298,481,427 | ~2,324 (131K tokens/step) |
-| CPT held-out (0.3% of docs) | 1,009 | 907,919 | eval only |
-| Poetry train | 117,790 | 37,254,303 | ~581 (65K tokens/step) |
-| Poetry eval | 2,339 | 757,008 | eval only |
+| Gemma 4 / Gemma 3 | **1.52** | **10.9** | 6% |
+| Qwen3.5 | 1.93 | 14.1 | 20% |
+| Llama 3.1 (old plan) | 3.05 | 22.9 | 58% |
 
-The poetry eval set is also attached to stage 1, so we can watch poetry loss
-fall during CPT even though CPT never trains on poems from the eval split.
-
-### 2.5 A tokenizer fact that shapes everything
-
-Llama 3's tokenizer is poor at Urdu. Common letters like ہ ے ں ھ are split into
-two byte-level tokens each:
-
-| Text | Words | Tokens |
-| --- | ---: | ---: |
-| دل ناداں تجھے ہوا کیا ہے | 6 | 21 |
-| The heart is foolish, what has happened to you | 9 | 10 |
-
-Across the poetry set it is **3.1 tokens per Urdu word** (about 24 per misra),
-versus about 1.1 for English. Two consequences:
-
-1. Everything costs ~3x more than the word count suggests (37M tokens of
-   poetry is "only" 12M words).
-2. The embedding rows and output-head rows for those byte tokens were barely
-   trained on Urdu. That is why stage 1 trains `embed_tokens` and `lm_head` in
-   full (next section). Qalb and Alif did the same.
-
-Extending the vocabulary with Urdu tokens would fix the cost, but it needs far
-more CPT data to train new embeddings from scratch. Not worth it at this budget.
+The same 12M words of poetry are 37M Llama tokens but only 18.7M Gemma tokens.
+Consequences: half the training compute per epoch, twice as much poem fits in a
+2,048-token window, generation is twice as fast per word, and the embedding
+matrix does not need retraining (the old plan trained Llama's embeddings in
+full because six common Urdu letters cost two byte tokens each).
 
 ## 3. QLoRA in one page
 
-An 8B model in bf16 is 16 GB of weights, and full fine-tuning needs ~4x that
-again for gradients and optimizer state. QLoRA avoids almost all of it:
+Gemma 4 31B in bf16 is 62 GB of weights; full fine-tuning needs ~4x that again
+for gradients and optimizer state. QLoRA avoids almost all of it:
 
 ```
-                 frozen, 4-bit NF4 (~5.5 GB)        trainable, bf16
- x ──► [ W (4096 x 4096) ] ───────────────┐
+                 frozen, 4-bit NF4 (~18 GB in all)    trainable, bf16
+ x ──► [ W (5376 x 5376) ] ───────────────┐
   │                                        (+) ──► y
-  └──► [ A (4096 x r) ] ─► [ B (r x 4096) ] ┘ × scale
+  └──► [ A (5376 x r) ] ─► [ B (r x 5376) ] ┘ × alpha / r
 ```
 
-* The base weights `W` are quantized to 4 bits and never change.
-* Each linear layer gets a low-rank side path `B·A` with rank `r`. Only `A` and
-  `B` train. With r=128 on all 7 linear layer types of all 32 blocks, that's
-  ~336M parameters (4% of the model). Stage 1 also trains the embedding and
-  output matrices in full (2 x 525M), so ~1.4B parameters train there.
-* `scale` is `alpha / r` for plain LoRA, or `alpha / sqrt(r)` for rsLoRA.
-  rsLoRA keeps updates from shrinking as rank grows, which matters at r=128.
-* After training, `B·A·scale` is added into a 16-bit copy of `W`
-  (`training/merge.py`), giving an ordinary model with no adapter.
+* The base weights `W` are quantized to 4 bits and never change. Unsloth loads a
+  pre-quantized copy (`unsloth/gemma-4-31B-unsloth-bnb-4bit`) of the same weights.
+* Each linear layer of the language model gets a low-rank side path `B·A` with
+  rank `r`. Only `A` and `B` train. With r=64 on all 7 linear layer types:
+  **489.7M trainable parameters, 1.54% of 31.8B**. The vision and audio towers
+  of the checkpoint get no adapters and are never used.
+* After training, `B·A·scale` can be added into a bf16 copy of `W`
+  (`training/merge.py`), giving an ordinary checkpoint. For trying the model this
+  is unnecessary: the playground and `eval/generate.py` load base + adapter.
 
-`training/merge.py` always merges into the **original bf16** weights, not the
-4-bit copy the adapter trained against, so the merged model keeps full
-precision. The CPU test checks that the merged model's logits match
-base + adapter.
+## 4. The fine-tune
 
-## 4. Stage 1: continued pretraining (CPT)
-
-Config: `configs/cpt_llama31_8b.yaml`.
+Config: `configs/sft_poetry.yaml`. Smoke version: `configs/smoke_sft.yaml`
+(2,000 poems, 20 steps, same model and settings).
 
 | Setting | Value | Why |
 | --- | --- | --- |
-| Base | `unsloth/Meta-Llama-3.1-8B` | ungated mirror of Meta's base model, same weights and tokenizer |
-| Data | 298.5M tokens, 1 epoch | FineWeb-2 169M, Urdu Wikipedia 82M, Makhzan 18M, English Wikipedia 30M (10% replay against forgetting) |
-| LoRA | r=128, alpha=32, rsLoRA, all 7 linear types | high rank because CPT adds a lot of new knowledge; this is the Qalb/Alif rank |
-| Embeddings | `embed_tokens` + `lm_head` trained in full | Urdu byte tokens are undertrained (section 2.5) |
-| LR | 5e-5 for LoRA, 5e-6 for embeddings, cosine, 2% warmup | Unsloth's CPT guidance (embedding LR 2-10x lower). Full-matrix updates need a smaller step than low-rank ones. |
-| Batch | 8 x 8 accumulation x 2,048 = 131K tokens/step | ~2,300 steps: enough for the cosine schedule, big enough for stable gradients |
-| Optimizer | AdamW 8-bit, no weight decay | 8-bit states save ~6 GB on the 1B embedding/head params |
-| Eval | every 250 steps + at step 0 | step 0 records base Llama's loss as the baseline |
-| Checkpoints | every 250 steps, keep 3 | a dead machine loses at most ~3 h; `--resume` picks up |
+| Base | `google/gemma-4-31B` (pretrained, ungated) | best zero-shot bits/char of 10 models |
+| Data | 18.66M tokens of whole poems | ghazals, nazms, web-mined verse, Iqbal, couplets |
+| LoRA | r=64, alpha=64 (scale 1), all 7 linear types, no dropout | a style change, not new knowledge; standard SFT rank |
+| Embeddings | frozen | the tokenizer already covers Urdu |
+| LR | 1e-4, cosine, 3% warmup | standard LoRA SFT range; the step-0 eval shows the zero-shot baseline |
+| Batch | 4 x 8 accumulation x 2,048 = 65K tokens/step | ~291 steps/epoch, 582 in all |
+| Epochs | 2, eval + checkpoint every 50 steps, keep the best | best checkpoint by poetry eval loss |
+| Optimizer | AdamW 8-bit, no weight decay | small optimizer state |
+| Packing | BFD + per-poem attention (`padding_free`) | section 2.3 |
 
-How these differ from Qalb/Alif (r=128, alpha=32, LR 2e-5, embed LR 2e-6):
-same rank and alpha, but with rsLoRA and LR 5e-5. Without rsLoRA, alpha=32 at
-r=128 scales the adapter by 0.25, which with LR 2e-5 makes for very small
-updates. The step-0 eval and the held-out loss curve will show if 5e-5 is too
-hot. If held-out loss spikes or English loss climbs, drop to 2e-5.
+Why only 2 epochs? A model that sees Rekhta 3-4 times starts reciting it. The
+eval loss curve and the playground's "copied" badge measure that directly, and
+the best-checkpoint rule stops at the eval-loss minimum.
 
-What to watch in the log:
-* `eval_heldout_loss`: should drop fast in the first few hundred steps, then
-  flatten.
-* `eval_poetry_loss`: should drop too, though no poem from the eval split is in
-  the CPT data.
-* `train loss`: should track held-out loss. A widening gap would mean
-  memorization, unlikely in 1 epoch.
+What to watch in `outputs/sft/run_summary.json` and the checkpoints'
+`trainer_state.json`:
+* `eval_poetry_loss` at step 0 is the zero-shot base model; it should fall
+  steadily for the first epoch and flatten in the second.
+* A train loss falling well below eval loss in epoch 2 means memorization; the
+  best checkpoint is then an earlier one.
 
-## 5. Stage 2: poetry fine-tuning
+## 5. Running on Modal
 
-Config: `configs/sft_poetry.yaml`.
+All state lives on the Modal volume `allama-bot`: data under
+`/work/data/dist/poetry_final/`, prepared datasets, checkpoints and adapters
+under `/work/outputs/`, and the Hugging Face cache (base weights) under `/hf/`.
+`cloud/app.py` runs every step with the repo's relative paths resolving onto the
+volume. The image is built once from `cloud/Dockerfile` (Unsloth 2026.12.15,
+transformers 5.18.0, TRL 1.20.0, PEFT 0.22.0).
 
-| Setting | Value | Why |
-| --- | --- | --- |
-| Start from | `outputs/cpt-merged` (quantized to 4-bit on load) | stage 1's model, with the CPT adapter merged in |
-| Data | 37.25M tokens of whole poems | ghazals 27.4M, nazms 6.0M, web-mined verse 3.6M, Iqbal + couplets 0.2M |
-| LoRA | fresh adapter, r=64, alpha=64 (scale 1), all linear | a style change, not new knowledge, so lower rank. Embeddings stay frozen. |
-| LR | 1e-4 cosine, 3% warmup | standard LoRA SFT range |
-| Epochs | 2, eval every 100 steps, keep the best | best checkpoint picked by poetry eval loss |
-| Batch | 8 x 4 x 2,048 = 65K tokens/step | ~580 steps/epoch |
+```bash
+pip install modal && modal setup
+# once: put the poetry data on the volume
+modal volume put allama-bot datasets-2026-12-23/poetry_final /work/data/dist/poetry_final
 
-Why a fresh adapter on a merged model instead of continuing the CPT adapter?
-It leaves a clean "Urdu Base" checkpoint to evaluate and publish on its own,
-and lets the eval separate what CPT did from what SFT did.
+modal run --detach cloud/app.py --step prepare --config configs/smoke_sft.yaml
+modal run --detach cloud/app.py --step train   --config configs/smoke_sft.yaml
+modal run --detach cloud/app.py --step prepare --config configs/sft_poetry.yaml
+modal run --detach cloud/app.py --step train   --config configs/sft_poetry.yaml
+modal run --detach cloud/app.py --step train   --config configs/sft_poetry.yaml --resume   # after an interruption
+modal run cloud/app.py --step shell --cmd "cat outputs/sft/run_summary.json"
+modal deploy cloud/app.py        # playground web page, see section 7
+```
 
-Why only 2 epochs? Poetry is the data we most care about, but a model that
-sees Rekhta 3-4 times starts reciting it. The eval measures that directly
-(copy rate, section 6.3), and the best-checkpoint rule stops at the eval-loss
-minimum.
+Each `--detach` step returns immediately and keeps running in the cloud; follow
+it with `modal app logs <app id>`. Training uses one H100 80GB.
+
+Gotchas found on the way (all handled in `cloud/app.py`):
+* Unsloth's per-block `torch.compile` recompiles endlessly on Gemma 4 with
+  packed variable-length batches (GPU busy, no step ever finishes). Training
+  runs with `UNSLOTH_BLOCK_COMPILE=0`.
+* `datasets` writes many small cache files; on the Modal volume that is very
+  slow, so the cache is on local disk (`HF_DATASETS_CACHE=/tmp/...`).
+* `transformers` may try to fetch optimized kernels from the Hub at load time;
+  `USE_HUB_KERNELS=NO` turns that off.
 
 ## 6. Evaluation
 
@@ -245,14 +243,17 @@ Models compared:
 
 | Label | What | Role |
 | --- | --- | --- |
-| `base` | Llama 3.1 8B, raw prompt | the baseline named in `docs/phase1.md` |
-| `base_fewshot` | Llama 3.1 8B with 2 train ghazals before the prompt (`eval/fewshot.txt`) | **the honest baseline**: shows the base model what we want |
-| `cpt` | Urdu Base | what CPT alone buys |
-| `allama` | Poetry Base v1 | the candidate |
+| `base` | Gemma 4 31B, raw prompt | the untouched starting point |
+| `base_fewshot` | Gemma 4 31B with 2 train ghazals before the prompt (`eval/fewshot.txt`) | **the honest baseline**: shows the base model what we want |
+| `allama` | Gemma 4 31B + the poetry adapter | the candidate |
 
 Against raw `base`, the empty-prompt items are an easy win, because the base
-model writes English. Beating `base_fewshot` is the result that means
-something.
+model wanders into web text (poet names in brackets, commentary, prose).
+Beating `base_fewshot` is the result that means something.
+
+On Modal: `modal run --detach cloud/app.py --step generate --args "--model
+google/gemma-4-31B --adapter outputs/sft/adapter --load-in-4bit --label allama
+--out eval/runs/allama.jsonl"` (and the same for `--step ppl`).
 
 ### 6.3 Automated checks (`eval/auto_metrics.py`, informational)
 
@@ -296,69 +297,71 @@ Rough power check: with 3 raters x 56 pairs = 168 votes, a true 60% preference
 gives a 95% interval of about ±7.5 points. That's enough to tell 60% from 50%,
 not 60% from 65%.
 
-## 7. Running it
+## 7. The poem playground (`eval/playground.py`)
 
-```bash
-# On the GPU box (Ubuntu + CUDA, e.g. a RunPod PyTorch template), in tmux:
-git clone https://github.com/taimurshaikh/Allama-Bot-2 && cd Allama-Bot-2
-export HF_TOKEN=...  HF_DATA_REPO=<you>/allama-data   # private dataset with cpt_general/ + poetry_final/
-bash scripts/run_gpu_pipeline.sh setup   # deps, data, tokenize both stages
-bash scripts/run_gpu_pipeline.sh smoke   # 30 steps each; prints tokens/sec and GPU memory
-bash scripts/run_gpu_pipeline.sh cpt     # long run; rerun the same command to resume
-bash scripts/run_gpu_pipeline.sh sft
-bash scripts/run_gpu_pipeline.sh eval
+A one-page web app for looking at what the model writes and judging whether it
+is valid poetry. `modal deploy cloud/app.py` prints its URL; the GPU container
+starts on the first request (1-2 minutes to load the model) and shuts down after
+10 idle minutes. Locally on a GPU box: `python eval/playground.py`.
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  [ دل ناداں تجھے ہوا کیا ہے                          ]  ← prompt (RTL) │
+│  Samples 3  Temperature 0.8  Top-p 0.95  ☑ Compare with base  [Generate] │
+├───────────────────────────────┬──────────────────────────────────┤
+│ Fine-tuned                    │ Base model (adapter off)          │
+│ #1 ended by itself · radif:   │ #1 hit length limit · radif: —    │
+│    کیا ہے · qafiya: ا          │                                  │
+│   دل ناداں تجھے ہو[ا] [کیا ہے] ✓ │   دل ناداں تجھے ہوا کیا ہے          │
+│   آخر اس درد کی دو[ا] [کیا ہے] ✓ copied │ (میر تقی میر) ...         │
+│   ...                         │                                  │
+└───────────────────────────────┴──────────────────────────────────┘
 ```
 
-Getting the data there: the built files are in the project folder
-`datasets-2026-12-23/` (~250 MB compressed). The easiest route is uploading it
-once to a private HF dataset (`hf upload <you>/allama-data datasets-2026-12-23
---repo-type dataset`) and letting `setup` download it.
+For every generated poem it shows:
 
-Before the long run, check the smoke output:
-* No out-of-memory error. If there is one, use
-  `train.per_device_train_batch_size=4 train.gradient_accumulation_steps=16`
-  (same tokens per step).
-* `approx_tokens_per_second`: multiply out the CPT hours (298.5M / tok/s / 3600)
-  before paying for the full run.
-* If Unsloth fails on `padding_free`, add `train.padding_free=false` (it still
-  packs, with attention isolated through position ids).
-* `backend=hf` runs the same thing on plain transformers + PEFT, slower but
-  independent of Unsloth.
+* **Radif** (blue): the word(s) repeated at the end of both lines of the opening
+  couplet and of every later couplet's second line. **Qafiya** (orange): the
+  rhyming letters just before the radif. Each rhyme line gets ✓ if it keeps both,
+  ✗ if it breaks one. This is spelling-based (`eval/textutil.py:ghazal_structure`),
+  so rhymes that sound alike but are spelled differently (صحرا / اللہ) show ✗.
+  Nazms have no radif, so expect "—" there.
+* **copied**: the line appears verbatim in the training set. A good model
+  writes new lines; famous prompts invite recitation.
+* Whether the model **ended the poem itself** (emitted `<eos>`) or hit the
+  length limit, the share of Urdu script, and line counts.
 
-Then copy `outputs/cpt/adapter`, `outputs/sft/adapter`, `outputs/*/run_summary.json`
-and `eval/runs/` off the box (the merged models are 16 GB each and can be
-rebuilt from the adapters with `training/merge.py`).
+"Compare with base" runs the same prompt and seed with the adapter switched off
+(`model.disable_adapter()`), so the fine-tune's effect is visible side by side.
+The JSON API is `POST /generate` with `{"prompt", "n", "temperature", "top_p",
+"max_new_tokens", "compare_base", "seed"}`.
 
-## 8. Cost estimate
+## 8. Cost
 
-Prices: RunPod on-demand secure cloud, Dec 2026: A100 80GB PCIe $2.09/h, A100
-SXM $2.19/h, H100 PCIe $2.89/h, H100 SXM $4.39/h. Community cloud is usually
-cheaper. Throughput is an estimate, about 3,000 tokens/s for 8B QLoRA with
-Unsloth on an A100 (somewhat lower in stage 1 because embed/lm_head train in
-full). The smoke test replaces this guess with a measurement.
+Modal prices (Dec 2026): H100 $3.95/h, A100 80GB $2.50/h, L40S $1.95/h, CPU
+negligible. Throughput measured in the smoke test: **~2,000 tokens/s** for
+Gemma 4 31B QLoRA on one H100 (32.6 s per 65K-token step).
 
-| Step | Tokens | A100 80GB hours | Cost at $2.09/h |
+| Step | Tokens | GPU hours | Cost |
 | --- | ---: | ---: | ---: |
-| Setup + smoke tests | small | ~0.5 | ~$1 |
-| Stage 1 CPT | 298.5M | ~26-30 | ~$55-63 |
-| Merge + stage 2 SFT (2 epochs) | 74.5M | ~6-7 | ~$13-15 |
-| Merges + eval generations | small | ~1 | ~$2 |
-| **One clean pass** | | **~34-38** | **~$71-81** |
+| Base-model bake-off (10 models, A100s) | 10 x 0.4M | ~2 | ~$6 |
+| Smoke tests (H100, incl. first weight download) | 0.3M x 2 | ~0.7 | ~$3 |
+| Fine-tune, 2 epochs (H100) | 37.3M | ~5.2 train + ~0.4 eval | ~$22 |
+| Playground (L40S, only while in use) | | ~1 | ~$2 |
+| Eval generations + perplexity (H100) | small | ~1 | ~$4 |
+| **Total so far + one full pass** | | | **~$37** |
 
-With a 30% buffer for a failed or repeated run, budget about **$100**, half the
-$200 project cap. An H100 PCIe should finish in roughly 60% of the time for
-about the same money.
-
-Cost levers if needed: CPT on 150M tokens halves stage 1 (~$30). SFT for 1
-epoch saves ~$6.
+Well inside the ~$100 budget. Cost levers: 1 epoch halves the fine-tune; Gemma
+4 26B-A4B (4B active parameters, 1.48 bits/char zero-shot) would train several
+times faster if MoE QLoRA proves stable.
 
 ## 9. Known risks
 
 | Risk | Mitigation |
 | --- | --- |
-| LR 5e-5 too high for CPT (loss spikes, English degrades) | step-0 baseline + held-out curve; the 10% English replay; fall back to 2e-5 |
-| Recitation instead of writing | held-out prompts, copy_rate metric, 2 epochs max, best-checkpoint by eval loss |
-| Web-mined verse (3.6M tokens, ~93% clean) teaches noise | can be dropped from `poetry_final` (33.6M left) and SFT rerun for ~$12 |
-| Packing cross-contamination | per-document attention (`padding_free`), chunks never cross poem boundaries |
-| Machine dies mid-CPT | checkpoints every 250 steps, `--resume`; copy `outputs/cpt` off-box periodically |
-| Unsloth version drift | versions pinned in `requirements-train.txt`; `backend: hf` fallback |
+| Recitation instead of writing (big models memorize Rekhta) | held-out prompts, copy badge in the playground, copy_rate metric, 2 epochs max, best checkpoint by eval loss |
+| Web-mined verse (1.9M tokens, ~93% clean) teaches noise | drop it from `poetry_final` and rerun (~$20) |
+| Packing cross-contamination | per-poem attention (`padding_free`), chunks never cross poem boundaries |
+| Run dies mid-way | checkpoints every 50 steps on the volume, `--resume` |
+| Unsloth version drift / compile bugs | versions pinned (`cloud/Dockerfile`, `requirements-train.txt`); block compile off; `backend: hf` fallback in the config |
+| Gemma 4 grammar slips in Urdu (gender agreement, oblique case) | check in the playground; CPT on the prepared 300M-token corpus is the fallback |

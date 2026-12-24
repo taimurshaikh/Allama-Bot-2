@@ -1,6 +1,26 @@
 # Project status (handoff)
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
+
+## Base model switched, fine-tuning on Modal (Dec 24, 2026)
+
+- **Base model: Gemma 4 31B** (pretrained), chosen by a 10-model bake-off on the
+  held-out poems: 1.42 bits/char vs Llama 3.1 8B's 1.96, and 1.52 vs 3.05 tokens
+  per Urdu word. Write-up: `docs/base_model.md`; code and raw results:
+  `eval/base_compare/`.
+- **Llama and the CPT stage are gone from the plan** (Taimur, Dec 24). The
+  fine-tune goes straight on the base. CPT configs and the rented-GPU shell
+  runbook were removed; the CPT corpus and the stage-agnostic training code stay.
+- **Compute is Modal** (`cloud/app.py`, volume `allama-bot`). Guide, measured
+  throughput (~2,000 tokens/s on one H100) and cost (~$22 for the fine-tune):
+  `docs/training.md`.
+- **Poem playground** (`eval/playground.py`, `modal deploy cloud/app.py`): type a
+  misra, see generations with radif/qafiya highlighting, a "copied from training"
+  badge, and fine-tuned vs base side by side. The "old visualizer" Taimur
+  remembered is not in the history of this repo or of the 2024 Allama-Bot repo,
+  so this is new.
+- Tests: 45 pass (`python -m pytest tests/`), including the CPU end-to-end run
+  with a tiny Gemma-shaped model (`ALLAMA_SLOW_TESTS=1`).
 
 ## Where things stand (Dec 23, 2026, end of day)
 

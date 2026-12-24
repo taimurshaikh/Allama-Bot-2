@@ -4,7 +4,7 @@ A config may name a parent with ``extends: other.yaml`` (path relative to the
 child). The child is deep-merged over the parent, so smoke-test configs only
 list what they change. Overrides from the command line use dotted keys::
 
-    python -m training.train --config configs/cpt.yaml train.max_steps=20
+    python -m training.train --config configs/sft_poetry.yaml train.max_steps=20
 """
 
 from __future__ import annotations

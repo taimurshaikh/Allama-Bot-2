@@ -13,7 +13,7 @@ generates high-quality Urdu poetry when given a text prefix.
 
 Capabilities:
 
-- Understand classical and modern Urdu (via CPT)
+- Understand classical and modern Urdu (from a base model chosen for it: Gemma 4 31B)
 - Generate ghazals and nazms (via poetry SFT), unconditionally — free-form,
   no poet or style prompt
 - Continue shers from a partial prompt
@@ -21,7 +21,8 @@ Capabilities:
 Inference: text completion (HF model repo + simple demo). Not a chatbot.
 
 **Success metric:** native Urdu speakers prefer Allama-Bot continuations over
-base Llama in blind preference tests (≥60% win rate).
+the base model (Gemma 4 31B, raw and few-shot) in blind preference tests
+(≥60% win rate).
 
 ## Phase 2 — Chat assistant (later)
 

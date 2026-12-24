@@ -34,7 +34,7 @@ pretraining never sees the held-out poems either.
 
 Usage::
 
-    python data/cleaning/finalize_poetry.py --tokenizer unsloth/Meta-Llama-3.1-8B
+    python data/cleaning/finalize_poetry.py --tokenizer google/gemma-4-31B
 """
 
 from __future__ import annotations
@@ -303,7 +303,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--in-dir", type=Path, default=DEDUP_DIR)
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR)
-    parser.add_argument("--tokenizer", default=None, help="HF tokenizer id; defaults to pipeline.yaml (gated).")
+    parser.add_argument("--tokenizer", default=None, help="HF tokenizer id; defaults to pipeline.yaml.")
     parser.add_argument("--scrub-general-dir", type=Path, default=GENERAL_DIR)
     args = parser.parse_args()
     cfg = load_config()

@@ -1,5 +1,21 @@
 # Decision Log
 
+## 2026-12-24
+
+Decision:
+Switch the base model from Llama 3.1 8B to Gemma 4 31B (pretrained) and drop
+the Urdu continued-pretraining stage for now. Fine-tune with QLoRA directly on
+the poetry set, on Modal.
+
+Reason:
+Measured on our 2,331 held-out poems, Gemma 4 31B predicts Urdu poetry best of
+10 open base models (1.42 bits/char vs Llama 3.1 8B's 1.96) and its tokenizer
+needs half the tokens per Urdu word (1.52 vs 3.05). The base already writes
+fluent Urdu, so CPT is not needed to start; it stays available if errors show.
+Details: docs/base_model.md. This supersedes "Use Llama 3.1 8B" below.
+
+---
+
 ## 2026-06-07
 
 Decision:

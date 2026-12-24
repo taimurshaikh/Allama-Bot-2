@@ -1,0 +1,122 @@
+[
+  {
+    "label": "llama-3.1-8b",
+    "repo": "unsloth/Meta-Llama-3.1-8B",
+    "vocab_size": 128256,
+    "tokens_per_char": 0.7237220684699452,
+    "tokens_per_word": 3.045639290109463,
+    "tokens_per_misra": 22.86249960479307,
+    "words_split_3plus": 0.579765,
+    "letters_over_1_token": 6,
+    "letters_over_1_token_list": "ڈڑںہےۓ",
+    "eval_tokens": 752346
+  },
+  {
+    "label": "gemma-3-12b-pt",
+    "repo": "unsloth/gemma-3-12b-pt",
+    "vocab_size": 262145,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "gemma-3-27b-pt",
+    "repo": "unsloth/gemma-3-27b-pt",
+    "vocab_size": 262145,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "gemma-4-e4b",
+    "repo": "google/gemma-4-E4B",
+    "vocab_size": 262144,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "gemma-4-12b",
+    "repo": "google/gemma-4-12B",
+    "vocab_size": 262144,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "gemma-4-26b-a4b",
+    "repo": "google/gemma-4-26B-A4B",
+    "vocab_size": 262144,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "gemma-4-31b",
+    "repo": "google/gemma-4-31B",
+    "vocab_size": 262144,
+    "tokens_per_char": 0.3604912120713654,
+    "tokens_per_word": 1.5170550229937172,
+    "tokens_per_misra": 10.921970343671946,
+    "words_split_3plus": 0.062995,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 374749
+  },
+  {
+    "label": "qwen3-14b-base",
+    "repo": "Qwen/Qwen3-14B-Base",
+    "vocab_size": 151669,
+    "tokens_per_char": 0.7060519397316726,
+    "tokens_per_word": 2.971278094436168,
+    "tokens_per_misra": 22.28088146953745,
+    "words_split_3plus": 0.61035,
+    "letters_over_1_token": 0,
+    "letters_over_1_token_list": "",
+    "eval_tokens": 733977
+  },
+  {
+    "label": "qwen3.5-9b-base",
+    "repo": "Qwen/Qwen3.5-9B-Base",
+    "vocab_size": 248077,
+    "tokens_per_char": 0.45749559184686467,
+    "tokens_per_word": 1.9252785154478917,
+    "tokens_per_misra": 14.110215308735654,
+    "words_split_3plus": 0.197205,
+    "letters_over_1_token": 1,
+    "letters_over_1_token_list": "ۓ",
+    "eval_tokens": 475590
+  },
+  {
+    "label": "qwen3.5-35b-a3b-base",
+    "repo": "Qwen/Qwen3.5-35B-A3B-Base",
+    "vocab_size": 248077,
+    "tokens_per_char": 0.45749559184686467,
+    "tokens_per_word": 1.9252785154478917,
+    "tokens_per_misra": 14.110215308735654,
+    "words_split_3plus": 0.197205,
+    "letters_over_1_token": 1,
+    "letters_over_1_token_list": "ۓ",
+    "eval_tokens": 475590
+  }
+]

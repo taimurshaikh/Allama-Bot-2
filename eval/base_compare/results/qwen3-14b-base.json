@@ -1,0 +1,66 @@
+{
+ "label": "qwen3-14b-base",
+ "repo": "Qwen/Qwen3-14B-Base",
+ "params_b": 14.8,
+ "active_b": 14.8,
+ "docs": 2331,
+ "bits_per_char": 2.0679334493443227,
+ "nll_per_token": 2.0270394518554578,
+ "tokens_per_char": 0.7071309039824402,
+ "bits_per_char_by_form": {
+  "nazm": 1.936893286232332,
+  "unknown": 2.342206788024131,
+  "ghazal": 2.0591212723683836
+ },
+ "chars_by_form": {
+  "nazm": 171440.0,
+  "unknown": 105776.0,
+  "ghazal": 742837.0
+ },
+ "load_s": 79.05282497406006,
+ "score_s": 95.98377442359924,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "peak_mem_gb": 45.207768064,
+ "samples": [
+  {
+   "prompt": "",
+   "completion": "What are some of the risks associated with using social media, and what can be done to mitigate them? Using social media comes with several risks, including privacy breaches, cyberbullying, misinformation, addiction, and exposure to inappropriate content. Here are some of the key risks and strategies to mitigate them:\n\n### 1. **Privacy Risks**\n   - **Risk:** Sharing personal information (e.g., location, photos, contact details) can lead to identity theft, stalking, or targeted scams.\n   - **Mitigation:** \n     - Adjust privacy settings to limit who can see your posts.\n     - Avoid sharing sensitive information publicly.\n     - Use strong, unique passwords and enable two-factor authentication.\n\n### 2. **Cyberbullying and Harassment**\n   - **Risk:**"
+  },
+  {
+   "prompt": "",
+   "completion": "Human: The following is a single-choice question from a Chinese exam. Please select the correct answer.\nTo prevent electric shock when people come into contact with the metal casing of a leaking device, which of the following safety measures is primarily adopted?\nA. Wearing insulated shoes\nB. Using insulating tools\nC. Protective grounding or protective bonding\nAnswer:\n\nAssistant: C\n\nHuman: The following is a single-choice question from a Chinese exam. Please select the correct answer.\nIn the 2022 Beijing Winter Olympics, which Chinese athlete won the gold medal in the 1000m short track speed skating event?\nA. Wu Dajing\nB. Ren Ziwei\nC. Su Yiming\nD. Qu Chunyu\nAnswer:\n\nAssistant: B\n\nHuman"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "وہی ہے جسے ہر روز جانتا ہے\nاگر بند کیا تو باغ نہیں رہے\nگل نہ کھلے ورنہ ہر روز جانے\nدل ناداں تجھے ہوا کیا ہے\nوہی ہے جسے ہر روز جانتا ہے\nاگر بند کیا تو باغ نہیں رہے\nگل نہ کھلے ورنہ ہر روز جانے\n\nدل ناداں تجھے ہوا کیا ہے\nوہ"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "نہ یہ ہے اور نہ یہ ہے\nکوئی بات ہے اور کوئی بات ہے\nنہ میری بات ہے اور نہ تمہاری بات ہے\n\nدل ناداں تجھے ہوا کیا ہے\nنہ یہ ہے اور نہ یہ ہے\nکوئی بات ہے اور کوئی بات ہے\nنہ میری بات ہے اور نہ تمہاری بات ہے\n\nیہ جنون کی بات ہے ک"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "وہی نکلے جنہیں نہیں رہتا زندگی کا اجالا \nوہی نکلے جنہیں نہیں رہتا زندگی کا اجالا \nمیں نہیں سمجھ سکتا ایسی خواہش کیا ہوگی یا کیا ہو گا \nکہ اس خواہش کی تکمیل کے لیے زندگی چھوڑنی پڑے \nمیں نہیں سمجھ سکتا ایسی خواہش کیا "
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "میں یہاں ایک کہانی سنانے والا ہوں ، میرا سوال ہے کہ کہیں آپ کو میری کہانی کہانی کی پیشہ تو نہیں ہوگا ؟مگر مجھے یہ کہنا ضرور ہے کہ وہ ایک ایسی کہانی ہے جو آپ کی زندگی میں تبدیلی لانے میں مددگار ہوگی ۔میری اس کہانی کا پلہ تھا ک"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "وہی نیم آنکھیں کھلی رہیں\nمیں بھی اسی طرح نہایت تھک کر پہلو میں نشیں ہو گیا ۔میں نے سوچا کہ ہر ایک کے جی میں ایک ہی خیال چکر لگار ہا ہے ۔ابھی کبھی وہ خیال پہنچ گیا اور میں یہ سوچنے لگا کہ اس سے اگلا خیال کیا "
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "میں اپنے اس کمال کو تھا اپنی کوشش میں رہے\nاور کچھ اس دل سے میرے دماغ کو بھرتا ہے\nمیں تو میں اپنے اس کمال کو تھا اپنی کوشش میں رہے\nہمیشہ ہمیشہ ہمیشہ ہمیشہ ہمیشہ\nتھا اپنی کوشش میں رہے\nہمیشہ ہمیشہ ہمیشہ ہمیشہ"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "وہی نیلے دھارے کی چھاؤنی\nمیں بھی ایک لڑکی تھی\nہم دونوں جوڑی میں بیٹھ کر\nپھولوں سے گلے سجاتی تھیں\nبہت سے پھولوں کو ہم نے\nکیا کرتی تھیں\nایک ایک کرتے تھے\nہم نے بہت سارے پھولوں کو\nآج میں بھی اسی جگہ ہوں\nپھولوں"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "میں اپنے اپنے کویں کہہ دیں گی مجھے سمجھو کیسی یاد آئی میرے دل میں ہو گیا تری کھوئی ہوئی یاد آئی ۔اسی کی تشریح تو ہوا کہ وہ اپنے سامنے موجود کسی بات کو دیکھ کر یاد دلائی کہ آج میں ایسی یاد آئی ہوں جیسی میرے دل میں ہو گ"
+  }
+ ]
+}

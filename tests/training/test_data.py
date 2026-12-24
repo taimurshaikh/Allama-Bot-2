@@ -63,11 +63,14 @@ def test_config_extends_and_overrides(tmp_path):
 
 def test_repo_configs_load():
     root = Path(__file__).resolve().parents[2] / "configs"
-    for name in ["cpt_llama31_8b.yaml", "sft_poetry.yaml", "smoke_cpt.yaml", "smoke_sft.yaml"]:
+    for name in ["sft_poetry.yaml", "smoke_sft.yaml"]:
         cfg = load_config(root / name)
-        assert cfg["stage"] in {"cpt", "sft"}
+        assert cfg["stage"] == "sft"
         assert cfg["model"]["max_seq_length"] == 2048
-    assert load_config(root / "smoke_cpt.yaml")["lora"]["r"] == 128
+        assert "llama" not in cfg["model"]["name"].lower()
+    smoke = load_config(root / "smoke_sft.yaml")
+    assert smoke["model"] == load_config(root / "sft_poetry.yaml")["model"]
+    assert smoke["train"]["max_steps"] > 0
 
 
 def test_embedding_param_groups():

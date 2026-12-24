@@ -1,14 +1,14 @@
-# Stage 2: poetry fine-tuning on top of the merged CPT model.
-# Plain completion: each poem is BOS + text + EOS, loss on every token.
+# Poetry fine-tune: QLoRA straight on the pretrained base model (no CPT stage).
+# Plain completion: each poem is <bos> + text + <eos>, loss on every token.
+# Base model choice: docs/base_model.md. Run on Modal: cloud/app.py.
 
 stage: sft
 output_dir: outputs/sft
 
 model:
-  name: outputs/cpt-merged          # stage 1 output (16-bit); quantized to 4-bit on load
-  tokenizer: unsloth/Meta-Llama-3.1-8B
-  max_seq_length: 2048
-  load_in_4bit: true
+  name: google/gemma-4-31B          # pretrained (not instruct) checkpoint; dense 31B
+  max_seq_length: 2048              # Gemma tokens; ~5,600 Urdu characters, 99%+ of poems fit whole
+  load_in_4bit: true                # QLoRA: frozen NF4 base, bf16 adapters
 
 lora:
   r: 64
@@ -16,36 +16,38 @@ lora:
   use_rslora: false
   dropout: 0.0
   target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
-  train_embeddings: false           # CPT already adapted the embeddings
+  # Gemma's 262K vocabulary already has whole tokens for every Urdu letter and
+  # most common words (1.5 tokens/word), so the embeddings stay frozen.
+  train_embeddings: false
 
 data:
   prepared_dir: data/prepared/sft
-  tokenizer: unsloth/Meta-Llama-3.1-8B
   train_files:
     - data/dist/poetry_final/train.jsonl.gz
   holdout_per_mille: 0
+  num_proc: 4
   eval_files:
     poetry: data/dist/poetry_final/eval.jsonl.gz
 
 train:
   seed: 3407
   num_train_epochs: 2               # best checkpoint picked by poetry eval loss
-  per_device_train_batch_size: 8
-  gradient_accumulation_steps: 4    # 32 x 2048 = 65K tokens per step, ~580 steps/epoch
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 8    # 32 x 2048 = 65K tokens per step
   learning_rate: 1.0e-4
   lr_scheduler_type: cosine
-  warmup_steps: 0.03
+  warmup_steps: 0.03                # float < 1 = fraction of total steps
   weight_decay: 0.0
   optim: adamw_8bit
   max_grad_norm: 1.0
-  logging_steps: 10
+  logging_steps: 5
   eval_strategy: steps
-  eval_on_start: true               # step-0 eval = baseline loss before training
-  eval_steps: 100
-  per_device_eval_batch_size: 8
+  eval_on_start: true               # step-0 eval = zero-shot baseline loss
+  eval_steps: 50
+  per_device_eval_batch_size: 4
   save_strategy: steps
-  save_steps: 100
-  save_total_limit: 4
+  save_steps: 50
+  save_total_limit: 3
   load_best_model_at_end: true
   metric_for_best_model: eval_poetry_loss
   greater_is_better: false
@@ -54,4 +56,4 @@ train:
   report_to: none
 
 merge:
-  output_dir: outputs/sft-merged    # Allama-Bot Poetry Base v1
+  output_dir: outputs/sft-merged    # Allama-Bot Poetry Base v1 (bf16)

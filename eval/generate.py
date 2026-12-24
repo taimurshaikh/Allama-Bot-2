@@ -1,12 +1,12 @@
 """Generate completions for the fixed eval prompts with one model.
 
-    python eval/generate.py --model unsloth/Meta-Llama-3.1-8B --label base \\
+    python eval/generate.py --model google/gemma-4-31B --label base \\
         --out eval/runs/base.jsonl
-    python eval/generate.py --model unsloth/Meta-Llama-3.1-8B --label base_fewshot \\
+    python eval/generate.py --model google/gemma-4-31B --label base_fewshot \\
         --fewshot-file eval/fewshot.txt --out eval/runs/base_fewshot.jsonl
-    python eval/generate.py --model outputs/sft-merged --label allama \\
-        --out eval/runs/allama.jsonl
-    # or an unmerged adapter: --model outputs/cpt-merged --adapter outputs/sft/adapter
+    python eval/generate.py --model google/gemma-4-31B --adapter outputs/sft/adapter \\
+        --label allama --out eval/runs/allama.jsonl
+    # or a merged model: --model outputs/sft-merged
 
 Every model gets identical sampling settings and seeds. Input is
 ``<BOS> [fewshot poems + blank line] prompt``, matching training, where every
@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from modeling import doc_markers, load_causal_lm  # noqa: E402
 from textutil import display_text  # noqa: E402
 
 
@@ -52,26 +53,11 @@ def main() -> None:
     args = ap.parse_args()
 
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(args.tokenizer or args.model)
-    tok.padding_side = "left"
-    if tok.pad_token is None:
-        tok.pad_token = tok.eos_token
-    kwargs = {"dtype": torch.bfloat16 if torch.cuda.is_available() else torch.float32}
-    if torch.cuda.is_available():
-        kwargs["device_map"] = "auto"
-    if args.load_in_4bit:
-        from transformers import BitsAndBytesConfig
-
-        kwargs["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                                           bnb_4bit_compute_dtype=torch.bfloat16)
-    model = AutoModelForCausalLM.from_pretrained(args.model, **kwargs)
-    if args.adapter:
-        from peft import PeftModel
-
-        model = PeftModel.from_pretrained(model, args.adapter)
-    model.eval()
+    tok = AutoTokenizer.from_pretrained(args.tokenizer or args.adapter or args.model)
+    bos, eos = doc_markers(tok)
+    model = load_causal_lm(args.model, adapter=args.adapter, load_in_4bit=args.load_in_4bit)
 
     prefix = ""
     if args.fewshot_file:
@@ -86,10 +72,10 @@ def main() -> None:
             batch = jobs[start:start + args.batch_size]
             sample_idx = batch[0][1]
             torch.manual_seed(args.seed + start)
-            ids = [[tok.bos_token_id] + tok(prefix + p["prompt"], add_special_tokens=False)["input_ids"]
+            ids = [[bos] + tok(prefix + p["prompt"], add_special_tokens=False)["input_ids"]
                    for p, _ in batch]
             width = max(map(len, ids))
-            input_ids = torch.tensor([[tok.pad_token_id] * (width - len(x)) + x for x in ids])
+            input_ids = torch.tensor([[eos] * (width - len(x)) + x for x in ids])
             attn = torch.tensor([[0] * (width - len(x)) + [1] * len(x) for x in ids])
             with torch.no_grad():
                 gen = model.generate(
@@ -100,13 +86,13 @@ def main() -> None:
                     top_p=args.top_p,
                     repetition_penalty=args.repetition_penalty,
                     max_new_tokens=args.max_new_tokens,
-                    eos_token_id=tok.eos_token_id,
-                    pad_token_id=tok.pad_token_id,
+                    eos_token_id=eos,
+                    pad_token_id=eos,
                 )
             for row, (p, s) in zip(gen[:, width:].tolist(), batch):
-                finished = tok.eos_token_id in row
+                finished = eos in row
                 if finished:
-                    row = row[:row.index(tok.eos_token_id)]
+                    row = row[:row.index(eos)]
                 completion = tok.decode(row, skip_special_tokens=True)
                 rec = {
                     "label": args.label,

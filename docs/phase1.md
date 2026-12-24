@@ -9,10 +9,14 @@ See also: [vision.md](vision.md) (long-term goals), [architecture.md](architectu
 
 ## Product definition
 
-**Allama-Bot Poetry Base v1** — Llama 3.1 8B that has been:
+**Allama-Bot Poetry Base v1** — Gemma 4 31B (pretrained base) fine-tuned with
+QLoRA on a curated Urdu poetry corpus (~18.7M Gemma tokens of whole poems).
 
-1. Continued-pretrained (QLoRA) on a curated ~300M-token Urdu subset.
-2. Fine-tuned (QLoRA) on an expanded Urdu poetry corpus.
+The base was chosen on Dec 24, 2026 by measuring 10 open models on our held-out
+poems ([base_model.md](base_model.md)). The original plan (Llama 3.1 8B with a
+300M-token Urdu continued-pretraining stage first) was dropped: Llama predicts
+Urdu poetry far worse (1.96 vs 1.42 bits per character) and spends twice the
+tokens per word.
 
 **Inference mode:** text completion. The user supplies a prompt prefix; the model
 generates a continuation. No chat template, no system/user/assistant roles.
@@ -28,17 +32,11 @@ Those require **Phase 2 instruction tuning** on top of the Phase 1 weights.
 ## Training stages
 
 ```
-Llama 3.1 8B (base)
+Gemma 4 31B (pretrained base, chosen by bake-off)
     │
-    ▼  Stage 1: Urdu CPT (QLoRA)
-    │  Data: data/dist/general/  (~300M tokens after cleaning/blend)
-    │  Objective: causal LM on plain Urdu text
-    │
-Allama-Bot Urdu Base
-    │
-    ▼  Stage 2: Poetry SFT (QLoRA)
-    │  Data: data/dist/poetry/  (target 5–20M tokens; expand first)
-    │  Objective: causal LM on formatted poetry records
+    ▼  Poetry fine-tune (QLoRA)
+    │  Data: poetry_final/train (18.7M Gemma tokens of whole poems)
+    │  Objective: causal LM on raw poem text
     │
 Allama-Bot Poetry Base v1   ← Phase 1 deliverable
     │
@@ -46,31 +44,19 @@ Allama-Bot Poetry Base v1   ← Phase 1 deliverable
 Allama-Bot Chat
 ```
 
-### Stage 1: Urdu continued pretraining
+### Poetry fine-tuning
 
 | Item | Target |
 | --- | --- |
-| Base model | `meta-llama/Llama-3.1-8B` |
-| Method | QLoRA (4-bit base, rank 64–128) |
-| Data | Cleaned/blended general split (~270M Urdu + ~30M English replay) |
-| Format | Raw `text` field, one document per training example |
-| Budget | ~$30–50 (1 epoch, single A100/L4-class GPU) |
-
-Purpose: improve Urdu fluency and literary register without catastrophic
-forgetting of English (10% English replay per `docs/dataset.md`).
-
-### Stage 2: Poetry fine-tuning
-
-| Item | Target |
-| --- | --- |
-| Starting weights | Stage 1 checkpoint |
-| Method | QLoRA (same adapter stack or fresh LoRA on top) |
-| Data | Poetry split, expanded to 5–20M tokens |
+| Starting weights | `google/gemma-4-31B` (pretrained, not instruct) |
+| Method | QLoRA (4-bit NF4 base, rank 64, all linear layers) on one H100 (Modal) |
+| Data | Poetry split, 18.7M tokens, 2 epochs, best checkpoint by held-out loss |
 | Format | Raw poem text, no metadata prefix (see below) |
-| Budget | ~$5–15 (poetry corpus is small; multiple epochs feasible) |
+| Budget | ~$22 (measured ~2,000 tokens/s) |
 
-Purpose: specialize the Urdu-adapted base for ghazal/nazm generation and sher
-continuation.
+Urdu continued pretraining is deferred. The 300M-token general corpus is built
+and the training code can run it from a config; it comes back only if the
+fine-tuned model shows grammar or vocabulary errors.
 
 ## Training format (poetry SFT)
 
@@ -121,8 +107,9 @@ Phase 1 success is measured by blind human preference, not automated metrics.
 ### Primary eval: blind preference
 
 1. Sample 20–30 prompts (mix of free-gen, continuation, and form-only).
-2. For each prompt, generate continuations from **base Llama 3.1 8B** and
-   **Allama-Bot Poetry Base v1** (same temperature, top-p, max tokens).
+2. For each prompt, generate continuations from **base Gemma 4 31B** (raw and
+   few-shot) and **Allama-Bot Poetry Base v1** (same temperature, top-p, max
+   tokens).
 3. Present pairs to 3+ native Urdu speakers (order randomized, model identity hidden).
 4. Ask: "Which continuation is better Urdu poetry?"
 
@@ -132,7 +119,9 @@ Phase 1 success is measured by blind human preference, not automated metrics.
 
 - **Urdu script ratio** in outputs ≥95% (no English collapse).
 - **Repetition rate** — no degenerate loops in >5% of samples.
-- **Length sanity** — ghazal continuations typically 100–800 tokens.
+- **Length sanity** — ghazal continuations typically 50–400 Gemma tokens.
+- **Hands-on checks** in the poem playground (`eval/playground.py`): radif and
+  qafiya kept, lines copied from training, poem ended by itself.
 
 ### Eval prompts (starter set)
 
@@ -150,7 +139,7 @@ Keep a fixed `eval/prompts.jsonl` in the repo (to be created at training-prep):
 | --- | --- |
 | **Hugging Face model repo** | `allama-bot-poetry-base-v1` (name TBD) with model card |
 | **Model card** | Training data summary, eval results, prompt format, limitations |
-| **Completion demo** | HF Space (Gradio) or Inference Endpoint — text box in, poem out |
+| **Completion demo** | Poem playground (`eval/playground.py`, served on Modal) — text box in, poem out; later an HF Space |
 | **Data manifests** | `data/dist/*/manifest.json` + cleaning reports for reproducibility |
 | **Training config** | LoRA rank, lr, epochs, hardware — in `configs/` when training starts |
 
@@ -163,8 +152,9 @@ Phase 1 training should not start until:
 
 | Prerequisite | Status (2026-07) | Target |
 | --- | --- | --- |
-| Cleaning pipeline run at full scale | Done (2026-12-23): 298.9M-token CPT corpus | ~300M-token CPT subset |
-| Poetry corpus expanded | Done (2026-12-23): 37.0M train tokens | 5–20M tokens |
+| Cleaning pipeline run at full scale | Done (2026-12-23): 298.9M-token CPT corpus (CPT now deferred) | ~300M-token CPT subset |
+| Poetry corpus expanded | Done (2026-12-23): 18.7M Gemma train tokens (37.0M Llama) | 5–20M tokens |
+| Base model chosen | Done (2026-12-24): Gemma 4 31B ([base_model.md](base_model.md)) | measured, not assumed |
 | Poetry SFT formatter | Done: `training/prepare_data.py` (BOS + poem + EOS, no prefix) | raw-text training data |
 | Eval prompt set | Done: 28 prompts in `eval/prompts.jsonl` + A/B harness | 20–30 fixed prompts in `eval/` |
 
@@ -177,36 +167,35 @@ Faiz, Meer, Parveen Shakir. Reuse `data/poetry/common.py` schema.
 
 | Stage | GPU | Est. cost |
 | --- | --- | --- |
-| Urdu CPT (1 epoch, 300M tokens) | A100 40GB ~12–16 hrs | $30–50 |
-| Poetry SFT (3–5 epochs, ≤20M tokens) | L4/A10 ~2–4 hrs | $5–15 |
-| Eval + demo hosting | HF free tier | $0 |
-| Failed runs / iteration buffer | — | ~$30–50 |
+| Base-model bake-off (10 models) | Modal A100s ~2 h | ~$6 (done) |
+| Smoke tests | Modal H100 ~0.7 h | ~$3 (done) |
+| Poetry fine-tune (2 epochs, 18.7M tokens) | Modal H100 ~5.6 h | ~$22 |
+| Eval generations + playground | Modal H100 / L40S | ~$6 |
+| Failed runs / iteration buffer | — | ~$30 |
 | Phase 2 (later) | — | ~$40–80 |
-| **Total project** | | **~$105–195** |
+| **Total project** | | **~$105–150** |
 
-Phase 1 training alone (~$35–65) is well within the $200 budget. The 300M CPT
-target doubles the original 150M cap while keeping quality-weighted blend ratios
-unchanged; cost scales roughly linearly with tokens (~$0.10–0.17 per million per
-epoch). The full 2.66B raw corpus (~$215–270/epoch) remains out of budget.
+Detailed, measured numbers: [training.md](training.md) §8.
 
 ## Phase 2 preview (out of scope for now)
 
 Phase 2 adds controllability and UX on top of Phase 1 weights:
 
 - Curate instruction dataset: `{"instruction": "...", "output": "..."}` pairs.
-- SFT with chat template (Llama 3.1 instruct format).
+- SFT with a chat template (Gemma's turn format).
 - Capabilities: "generate about X", "in style of Y", "explain this sher".
 - Ship: chat web app (vLLM + frontend).
 
 Phase 2 should not begin until Phase 1 passes the blind preference eval.
 
-## Decisions made at training-prep (2026-12-23)
+## Decisions made at training-prep (2026-12-23, revised 2026-12-24)
 
-- LoRA rank, LR, epochs: see `configs/` and [training.md](training.md)
-  (CPT r=128 rsLoRA + full embed/lm_head, LR 5e-5 / 5e-6, 1 epoch; SFT r=64,
-  LR 1e-4, 2 epochs with best-checkpoint selection).
-- Adapters are merged into bf16 weights after each stage (`training/merge.py`);
-  the merged SFT model is what gets published.
+- Base model: Gemma 4 31B, picked by measurement ([base_model.md](base_model.md)).
+  CPT deferred.
+- LoRA rank, LR, epochs: see `configs/sft_poetry.yaml` and [training.md](training.md)
+  (r=64, alpha=64, LR 1e-4 cosine, 2 epochs with best-checkpoint selection).
+- The adapter can be merged into bf16 weights (`training/merge.py`) for
+  publishing; the playground and eval load base + adapter directly.
 - Poetry SFT trains on full poems (BOS + poem + EOS). Sher continuation works
   from the same data because every poem is learned from its first misra.
-- Still open: HF model license (likely the Llama 3.1 community license).
+- Still open: HF model license (the Gemma terms of use apply to derivatives).

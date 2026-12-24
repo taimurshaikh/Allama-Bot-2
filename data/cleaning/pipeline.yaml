@@ -5,7 +5,7 @@
 # ~270M Urdu + ~30M English Wikimedia replay (see docs/cleaning.md).
 
 seed: 13
-tokenizer: meta-llama/Llama-3.1-8B
+tokenizer: google/gemma-4-31B   # base model tokenizer; budgets below were set in Llama 3.1 tokens (~2x Gemma's)
 
 # Stage A: text normalization (see normalize_text.py).
 normalize:

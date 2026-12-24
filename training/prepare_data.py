@@ -1,8 +1,7 @@
 """Tokenize, chunk and save a training stage's datasets.
 
-Run once per stage before training (CPU only, a few minutes)::
+Run once per config before training (CPU only, a few minutes)::
 
-    python -m training.prepare_data --config configs/cpt_llama31_8b.yaml
     python -m training.prepare_data --config configs/sft_poetry.yaml
 
 Writes ``<data.prepared_dir>/train`` and ``<data.prepared_dir>/eval_<name>``
@@ -22,7 +21,10 @@ from training.data import chunk_stats, in_holdout, iter_jsonl, newline_token_ids
 
 
 def _tokenize_fn(tokenizer, max_len: int, newline_ids: set[int]):
-    bos, eos = tokenizer.bos_token_id, tokenizer.eos_token_id
+    # Document start marker: BOS where the tokenizer has one (Gemma); otherwise EOS,
+    # which is how BOS-less models such as Qwen separate pretraining documents.
+    eos = tokenizer.eos_token_id
+    bos = tokenizer.bos_token_id if tokenizer.bos_token_id is not None else eos
 
     def fn(batch):
         enc = tokenizer(batch["text"], add_special_tokens=False)["input_ids"]

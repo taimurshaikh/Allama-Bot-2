@@ -1,13 +1,13 @@
 # Allama-Bot
 
 Allama-Bot is a research project building an open-source **Urdu poetry foundation
-model**. The approach is to continue-pretrain Llama 3.1 8B on a curated Urdu
-corpus, fine-tune for poetry generation, and publish the result on Hugging Face
-as a completion model.
+model**. The approach: pick the open base model that already knows Urdu poetry
+best (measured: Gemma 4 31B), fine-tune it with QLoRA on a curated corpus of
+Urdu poems, and publish the result on Hugging Face as a completion model.
 
 It is a solo, low-budget project (target under $200 total) intended as an
-end-to-end pass through the modern LLM lifecycle: data, continued pretraining,
-fine-tuning, and deployment. It is not trying to compete with frontier models or
+end-to-end pass through the modern LLM lifecycle: data, base-model selection,
+fine-tuning, evaluation, and deployment. It is not trying to compete with frontier models or
 be a general-purpose assistant.
 
 > **Phase 1 (current):** ship **Allama-Bot Poetry Base v1** — a completion-style
@@ -17,14 +17,15 @@ be a general-purpose assistant.
 > **Phase 2 (later):** instruction-tune for a chat interface ("generate a ghazal
 > about X in the style of Y").
 >
-> Status: data pipeline. Corpus collected and packaged; cleaning pipeline
-> implemented. Training has not started. See [docs/status.md](docs/status.md).
+> Status: fine-tuning Gemma 4 31B on Modal. Base model chosen by a 10-model
+> bake-off ([docs/base_model.md](docs/base_model.md)); try outputs in the poem
+> playground. See [docs/status.md](docs/status.md).
 
 ## Goals
 
 - Build a high-quality, reproducible Urdu corpus.
-- Continue-pretrain Llama 3.1 8B on Urdu (QLoRA, single GPU).
-- Fine-tune for poetry generation (ghazal, nazm, sher continuation).
+- Choose the base model by measurement, not reputation.
+- Fine-tune for poetry generation (ghazal, nazm, sher continuation; QLoRA, one GPU).
 - Publish weights + completion demo on Hugging Face.
 - *(Phase 2)* Instruction-tune and deploy as a chat app.
 
@@ -39,13 +40,15 @@ Raw sources                 data/downloaders/, data/extractors/  ->  data/raw/
   -> Dedup    (Stage B)     exact + MinHash/LSH near-duplicate   ->  data/dedup/
   -> Blend    (Stage C)     token-budget sampling                ->  data/processed/
   -> Package  (Stage D)     shard + manifest + token stats       ->  data/dist/
-  -> Urdu CPT (QLoRA)       ->  Poetry SFT (QLoRA)  ->  HF publish + demo
+  -> Base-model bake-off    ->  Poetry SFT (QLoRA on Gemma 4 31B)  ->  playground + blind A/B
+  -> HF publish + demo
   -> (Phase 2) Instruction SFT  ->  Chat web app
 ```
 
-The cleaning pipeline downsamples the ~2.66B-token raw corpus to a ~300M-token
-continued-pretraining subset (~270M Urdu + ~30M English replay to limit
-catastrophic forgetting). Full details: [docs/cleaning.md](docs/cleaning.md).
+The poetry set (2,331 held-out poems for eval, ~19M Gemma tokens for training)
+is what the model trains on. The cleaning pipeline also builds a ~300M-token
+general Urdu subset for continued pretraining; that stage is deferred, since the
+chosen base already writes fluent Urdu. Details: [docs/cleaning.md](docs/cleaning.md).
 
 ## Repository layout
 
@@ -63,10 +66,13 @@ data/
     clean.py           Stage A: normalize + filter
     dedup.py           Stage B: exact + near-duplicate removal
     blend.py           Stage C: token-budget sampling
-tests/cleaning/        Unit tests for normalize, filters, blend
-docs/                  Architecture, dataset, phase1 spec, status, cleaning
-configs/, eval/        Reserved for training configs and eval prompts
-notebooks/, scripts/   Reserved for the training stage
+training/              Data prep (tokenize + chunk), QLoRA training, adapter merge
+configs/               Run configs (sft_poetry.yaml, smoke_sft.yaml)
+cloud/app.py           Modal app: prepare, train, generate, perplexity, playground
+eval/                  Prompts, generation, metrics, blind A/B, playground,
+  base_compare/        the base-model bake-off (fertility + bits/char)
+tests/                 Unit tests (cleaning, training, eval)
+docs/                  Architecture, dataset, base model, training, status
 ```
 
 Corpus data (`data/raw/`, `data/dist/`, etc.) is large and not tracked in git;
@@ -81,19 +87,13 @@ python -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Token statistics and tokenized blending use the Llama 3.1 tokenizer, which is
-gated. Accept the license at
-[meta-llama/Llama-3.1-8B](https://huggingface.co/meta-llama/Llama-3.1-8B) and
-authenticate once:
-
-```bash
-huggingface-cli login        # or: export HF_TOKEN=...
-```
+Token statistics and tokenized blending use the Gemma 4 tokenizer
+(`google/gemma-4-31B`, ungated), downloaded from the Hub on first use.
 
 Run the tests:
 
 ```bash
-.venv/bin/python -m pytest tests/cleaning/
+.venv/bin/python -m pytest tests/
 ```
 
 ## Running the data pipeline
@@ -110,10 +110,10 @@ The raw corpus is rebuilt from public sources (manual archives go in
 # Cleaning stages
 .venv/bin/python data/cleaning/clean.py
 .venv/bin/python data/cleaning/dedup.py
-HF_TOKEN=... .venv/bin/python data/cleaning/blend.py
+.venv/bin/python data/cleaning/blend.py
 
 # Package the processed subset
-HF_TOKEN=... .venv/bin/python data/package_dataset.py \
+.venv/bin/python data/package_dataset.py \
   --raw-ur-dir data/processed/general \
   --raw-poetry-dir data/processed/poetry \
   --dist-dir data/dist --no-dedup
@@ -124,19 +124,24 @@ auditable report (`*_report.json` + `*_report.md`) next to its output.
 
 ## Training and evaluation
 
+Everything GPU runs on [Modal](https://modal.com) (`pip install modal`, `modal setup`):
+
 ```bash
-pip install -r requirements-train.txt          # on a GPU box
-bash scripts/run_gpu_pipeline.sh setup         # then: smoke, cpt, sft, eval
+modal run --detach cloud/app.py --step prepare --config configs/smoke_sft.yaml
+modal run --detach cloud/app.py --step train   --config configs/smoke_sft.yaml   # ~15 min smoke test
+modal run --detach cloud/app.py --step prepare --config configs/sft_poetry.yaml
+modal run --detach cloud/app.py --step train   --config configs/sft_poetry.yaml  # the real fine-tune
+modal deploy cloud/app.py                                                         # poem playground URL
 ```
 
-Stage 1 continues pretraining Llama 3.1 8B on ~300M Urdu tokens (QLoRA), stage
-2 fine-tunes it on 37M tokens of poems, and `eval/` runs a blind A/B test
-against base Llama. Full guide, settings and cost: [docs/training.md](docs/training.md).
+QLoRA on Gemma 4 31B, plain next-token loss on whole poems, 2 epochs, best
+checkpoint by held-out loss. Full guide, settings, measured throughput and cost:
+[docs/training.md](docs/training.md).
 
 ## Documentation
 
-- [docs/training.md](docs/training.md) - training stages, hyperparameters, eval, cost
-
+- [docs/base_model.md](docs/base_model.md) - the base-model bake-off and why Gemma 4 31B
+- [docs/training.md](docs/training.md) - fine-tuning on Modal, hyperparameters, eval, playground, cost
 - [docs/phase1.md](docs/phase1.md) - Phase 1 spec (training, eval, deliverables)
 - [docs/vision.md](docs/vision.md) - long-term goals (Phase 1 vs Phase 2)
 - [docs/status.md](docs/status.md) - current stage and handoff notes

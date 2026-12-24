@@ -1,8 +1,7 @@
 """Held-out loss of a model on the poetry eval split, in tokens and characters.
 
-    python eval/perplexity.py --model unsloth/Meta-Llama-3.1-8B --label base
-    python eval/perplexity.py --model outputs/cpt-merged --label cpt
-    python eval/perplexity.py --model outputs/sft-merged --label sft
+    python eval/perplexity.py --model google/gemma-4-31B --label base
+    python eval/perplexity.py --model google/gemma-4-31B --adapter outputs/sft/adapter --label allama
 
 Each poem is scored as ``<BOS> poem <EOS>`` (the training format). Reports
 mean NLL per token, perplexity, and **bits per character**. Bits per character
@@ -17,7 +16,11 @@ import argparse
 import gzip
 import json
 import math
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from modeling import doc_markers, load_causal_lm  # noqa: E402
 
 
 def main() -> None:
@@ -31,20 +34,15 @@ def main() -> None:
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--out", default="eval/runs/perplexity.jsonl")
+    ap.add_argument("--load-in-4bit", action="store_true", help="NF4 base, as in QLoRA training")
     args = ap.parse_args()
 
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from transformers import AutoTokenizer
 
-    tok = AutoTokenizer.from_pretrained(args.tokenizer or args.model)
-    cuda = torch.cuda.is_available()
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model, dtype=torch.bfloat16 if cuda else torch.float32, **({"device_map": "auto"} if cuda else {}))
-    if args.adapter:
-        from peft import PeftModel
-
-        model = PeftModel.from_pretrained(model, args.adapter)
-    model.eval()
+    tok = AutoTokenizer.from_pretrained(args.tokenizer or args.adapter or args.model)
+    bos, eos = doc_markers(tok)
+    model = load_causal_lm(args.model, adapter=args.adapter, load_in_4bit=args.load_in_4bit)
 
     with gzip.open(args.eval_file, "rt", encoding="utf-8") as f:
         texts = [json.loads(line)["text"] for line in f if line.strip()]
@@ -52,10 +50,10 @@ def main() -> None:
         texts = texts[: args.max_docs]
 
     total_nll, total_tokens, total_chars = 0.0, 0, 0
-    pad = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+    pad = eos
     for start in range(0, len(texts), args.batch_size):
         batch = texts[start:start + args.batch_size]
-        seqs = [([tok.bos_token_id] + tok(t, add_special_tokens=False)["input_ids"] + [tok.eos_token_id])[: args.max_len]
+        seqs = [([bos] + tok(t, add_special_tokens=False)["input_ids"] + [eos])[: args.max_len]
                 for t in batch]
         width = max(map(len, seqs))
         ids = torch.tensor([s + [pad] * (width - len(s)) for s in seqs])

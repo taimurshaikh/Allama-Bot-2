@@ -10,7 +10,7 @@ from auto_metrics import sample_metrics
 from build_prompts import build
 from make_ab import build_pairs
 from score_ab import fleiss_kappa, score, sign_test_p, wilson
-from textutil import display_text, repeated_line_frac, urdu_ratio
+from textutil import display_text, ghazal_structure, repeated_line_frac, urdu_ratio
 
 SHER = "دل ناداں تجھے ہوا کیا ہے\nآخر اس درد کی دوا کیا ہے"
 
@@ -82,3 +82,17 @@ def test_build_prompts_mix():
     assert modes.count("sher") == 6 and modes.count("nazm") == 4
     assert all(p["prompt"].endswith("\n") for p in prompts if p["mode"] != "free_gen")
     assert len({p["poet"] for p in prompts if "poet" in p}) == 22
+
+
+def test_ghazal_structure_finds_radif_and_qafiya():
+    poem = ["دل ناداں تجھے ہوا کیا ہے", "آخر اس درد کی دوا کیا ہے",
+            "ہم ہیں مشتاق اور وہ بیزار", "یا الٰہی یہ ماجرا کیا ہے",
+            "میں بھی منہ میں زبان رکھتا ہوں", "کاش پوچھو کہ مدعا کیا ہے"]
+    g = ghazal_structure(poem)
+    assert g["radif"] == ["کیا", "ہے"]
+    assert g["qafiya"] == "ا"  # ہوا / دوا / ماجرا / مدعا: the matla's extra shared "و" is not the rhyme
+    assert g["rhyme_lines"] == [0, 1, 3, 5]
+    assert all(g["keeps"][i]["radif"] and g["keeps"][i]["qafiya"] for i in (0, 1, 3, 5))
+    broken = ghazal_structure(poem[:3] + ["یہ کوئی اور بات ہے"])
+    assert not broken["keeps"][3]["radif"]
+    assert ghazal_structure(["ایک ہی مصرع"])["radif"] == []

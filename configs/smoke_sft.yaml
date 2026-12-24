@@ -1,15 +1,14 @@
-# GPU smoke test for stage 2 straight from the base model (~10 min).
+# GPU smoke test: same model and settings, 2,000 poems, 20 steps (~10 min on an H100).
 extends: sft_poetry.yaml
 output_dir: outputs/smoke-sft
-model:
-  name: unsloth/Meta-Llama-3.1-8B
 data:
   prepared_dir: data/prepared/smoke-sft
-  max_train_docs: 5000
-  max_eval_docs: 100
+  max_train_docs: 2000
+  max_eval_docs: 64
 train:
-  max_steps: 30
-  eval_steps: 15
-  save_steps: 15
+  max_steps: 20
+  eval_steps: 10
+  save_steps: 10
+  logging_steps: 1
 merge:
   output_dir: outputs/smoke-sft-merged

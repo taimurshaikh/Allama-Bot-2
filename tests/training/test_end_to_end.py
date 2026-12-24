@@ -2,8 +2,9 @@
 
     ALLAMA_SLOW_TESTS=1 python -m pytest tests/training/test_end_to_end.py
 
-Uses a 2-layer random Llama with the real Llama 3.1 tokenizer (downloaded from
-the Hub once), so it checks wiring, not quality. About 2 minutes on 4 CPUs.
+Uses a 2-layer random Gemma 3 text model with the real Gemma 4 tokenizer
+(downloaded from the Hub once), so it checks wiring, not quality. About 2
+minutes on 4 CPUs.
 """
 
 import gzip
@@ -27,14 +28,15 @@ def run(*args):
 
 def test_pipeline(tmp_path):
     torch = pytest.importorskip("torch")
-    from transformers import AutoTokenizer, LlamaConfig, LlamaForCausalLM
+    from transformers import AutoTokenizer, Gemma3ForCausalLM, Gemma3TextConfig
 
-    tok = AutoTokenizer.from_pretrained("unsloth/Meta-Llama-3.1-8B")
-    cfg = LlamaConfig(vocab_size=len(tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
-                      num_attention_heads=4, num_key_value_heads=2, tie_word_embeddings=False,
-                      bos_token_id=tok.bos_token_id, eos_token_id=tok.eos_token_id)
+    tok = AutoTokenizer.from_pretrained("google/gemma-4-31B")
+    cfg = Gemma3TextConfig(vocab_size=len(tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                           num_attention_heads=4, num_key_value_heads=2, head_dim=8, tie_word_embeddings=False,
+                           bos_token_id=tok.bos_token_id, eos_token_id=tok.eos_token_id,
+                           pad_token_id=tok.pad_token_id)
     torch.manual_seed(0)
-    LlamaForCausalLM(cfg).save_pretrained(tmp_path / "model")
+    Gemma3ForCausalLM(cfg).save_pretrained(tmp_path / "model")
     tok.save_pretrained(tmp_path / "model")
 
     data = tmp_path / "poems.jsonl.gz"
@@ -44,11 +46,11 @@ def test_pipeline(tmp_path):
 
     cfg_path = tmp_path / "cfg.yaml"
     cfg_path.write_text(f"""
-extends: {os.path.relpath(ROOT / 'configs' / 'cpt_llama31_8b.yaml', tmp_path)}
+extends: {os.path.relpath(ROOT / 'configs' / 'sft_poetry.yaml', tmp_path)}
 backend: hf
 output_dir: {tmp_path / 'out'}
 model: {{name: {tmp_path / 'model'}, max_seq_length: 64}}
-lora: {{r: 4, alpha: 4}}
+lora: {{r: 4, alpha: 4, train_embeddings: true}}
 data:
   prepared_dir: {tmp_path / 'prep'}
   train_files: [{data}]
@@ -58,7 +60,7 @@ data:
   num_proc: 1
 train: {{max_steps: 3, per_device_train_batch_size: 2, gradient_accumulation_steps: 1, eval_steps: 3,
         save_steps: 3, eval_on_start: false, logging_steps: 1, learning_rate: 1.0e-2,
-        embedding_learning_rate: 1.0e-3}}
+        embedding_learning_rate: 1.0e-3, load_best_model_at_end: false}}
 merge: {{output_dir: {tmp_path / 'merged'}}}
 """)
     run("-m", "training.prepare_data", "--config", str(cfg_path))
@@ -87,3 +89,13 @@ merge: {{output_dir: {tmp_path / 'merged'}}}
     run("eval/generate.py", "--model", str(tmp_path / "merged"), "--label", "t", "--samples", "1",
         "--max-new-tokens", "8", "--out", str(tmp_path / "gen.jsonl"))
     assert len((tmp_path / "gen.jsonl").read_text().splitlines()) == 28
+
+    # The playground analyses a generation end to end (no web server needed).
+    sys.path.insert(0, str(ROOT / "eval"))
+    from playground import Poet
+
+    poet = Poet(str(tmp_path / "merged"), None, str(data))
+    res = poet.generate("دل ناداں تجھے ہوا کیا ہے", n=2, max_new_tokens=8)
+    assert res["tuned"] is None and len(res["base"]) == 2
+    first = res["base"][0]["lines"][0]
+    assert first["text"] == "دل ناداں تجھے ہوا کیا ہے" and first["from_prompt"] and first["copied"]

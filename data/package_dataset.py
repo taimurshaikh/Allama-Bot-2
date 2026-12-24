@@ -3,7 +3,7 @@
 Reads ``data/raw/ur/*.jsonl`` (general schema) and ``data/raw/poetry/*.jsonl``
 (poetry schema), routes records into ``general`` and ``poetry`` datasets,
 removes exact duplicate texts, and writes gzipped JSONL shards plus a per-dataset
-``manifest.json``. Token statistics use the Llama 3.1 tokenizer.
+``manifest.json``. Token statistics use the base model's (Gemma 4) tokenizer.
 
 Usage::
 
@@ -11,8 +11,7 @@ Usage::
     python data/package_dataset.py --records-per-shard 50000 --max-records 10000
     python data/package_dataset.py --no-dedup
 
-Llama 3.1 is a gated model: run ``huggingface-cli login`` and accept the license
-once before using this script.
+The tokenizer is downloaded from the Hugging Face Hub on first use (ungated).
 """
 
 import argparse
@@ -41,9 +40,9 @@ except ImportError:  # tqdm is optional; fall back to a no-op.
 RAW_UR_DIR = Path(__file__).resolve().parent / "raw" / "ur"
 RAW_POETRY_DIR = Path(__file__).resolve().parent / "raw" / "poetry"
 DIST_DIR = Path(__file__).resolve().parent / "dist"
-# Override with an ungated mirror of the identical tokenizer when no HF token is
-# available, e.g. ALLAMA_TOKENIZER=unsloth/Meta-Llama-3.1-8B.
-TOKENIZER_NAME = os.environ.get("ALLAMA_TOKENIZER", "meta-llama/Llama-3.1-8B")
+# The base model's tokenizer (shared by every Gemma 4 size). Override with
+# ALLAMA_TOKENIZER=<hf id> to count tokens for another model.
+TOKENIZER_NAME = os.environ.get("ALLAMA_TOKENIZER", "google/gemma-4-31B")
 GENERAL_SCHEMA = {"source": "str", "text": "str", "category": "str"}
 POETRY_SCHEMA = {"poet": "str", "form": "str", "text": "str"}
 SPLIT_SCHEMAS = {GENERAL: GENERAL_SCHEMA, POETRY: POETRY_SCHEMA}
@@ -81,7 +80,7 @@ def group_for(source: str, split: str) -> str:
 
 
 def load_tokenizer():
-    """Load the Llama 3.1 fast tokenizer, with a clear error if it is gated."""
+    """Load the fast tokenizer named by ``TOKENIZER_NAME``, with a clear error on failure."""
     try:
         from transformers import AutoTokenizer
     except ImportError as exc:
@@ -93,9 +92,9 @@ def load_tokenizer():
         tokenizer = AutoTokenizer.from_pretrained(TOKENIZER_NAME)
     except Exception as exc:  # noqa: BLE001 - surface a friendly hint for any auth/network error
         raise SystemExit(
-            f"Could not load '{TOKENIZER_NAME}'. It is a gated model.\n"
-            "Run `huggingface-cli login` and accept the license at "
-            "https://huggingface.co/meta-llama/Llama-3.1-8B, then retry.\n"
+            f"Could not load tokenizer '{TOKENIZER_NAME}' from the Hugging Face Hub.\n"
+            "Check your network connection (and `hf auth login` if you pointed "
+            "ALLAMA_TOKENIZER at a gated model), then retry.\n"
             f"Underlying error: {exc}"
         ) from exc
 

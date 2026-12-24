@@ -10,16 +10,19 @@ model.
 
 ## Phase 1 (current): Poetry Base
 
-Ship **Allama-Bot Poetry Base v1** — Llama 3.1 8B adapted for Urdu poetry
-generation, published as a **completion model** on Hugging Face. Users supply a
+Ship **Allama-Bot Poetry Base v1** — Gemma 4 31B (pretrained base) fine-tuned
+with QLoRA for Urdu poetry generation, published as a **completion model** on
+Hugging Face. Users supply a
 text prefix; the model generates a continuation. Not a chatbot.
 
 Primary objectives:
 
 1. Learn the end-to-end LLM lifecycle.
 2. Build a high-quality Urdu corpus.
-3. Continue-pretrain Llama 3.1 8B on Urdu (~300M tokens).
-4. Fine-tune for poetry generation (5–20M tokens).
+3. Pick the base model by measurement (done Dec 24: Gemma 4 31B, `docs/base_model.md`).
+4. Fine-tune for poetry generation (~19M Gemma tokens of whole poems). Urdu
+   continued pretraining is deferred: revisit only if the fine-tune shows
+   grammar errors.
 5. Publish weights + completion demo; pass blind human eval.
 
 Full spec: `docs/phase1.md`
@@ -44,8 +47,8 @@ When making decisions:
 - Target total budget below $200.
 
 Current stage:
-TRAINING PREP DONE. Datasets built (docs/dataset.md); training, merge and eval
-code written and CPU-tested (docs/training.md). Next: GPU smoke test, then
-stage 1 CPT, stage 2 poetry SFT, blind A/B eval.
+FINE-TUNING. Base model chosen (docs/base_model.md). Training runs on Modal
+(`cloud/app.py`, docs/training.md). The poem playground (`eval/playground.py`)
+serves the model for hands-on checks. Next: blind A/B eval.
 
 Handoff details: `docs/status.md`

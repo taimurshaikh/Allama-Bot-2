@@ -22,22 +22,21 @@ Packaging (`data/package_dataset.py` → `data/dist/`)
 ## Training pipeline (Phase 1)
 
 ```
-data/dist/general/  (~300M tokens)
+Base-model bake-off (eval/base_compare/: fertility + zero-shot bits/char, 10 models)
 ↓
-Urdu CPT (QLoRA on Llama 3.1 8B)
+Gemma 4 31B, pretrained base
 ↓
-Allama-Bot Urdu Base
+data/dist/poetry_final/  (18.7M Gemma tokens of whole poems)
 ↓
-data/dist/poetry/  (5–20M tokens, expand first)
+Poetry SFT (QLoRA on Modal, free-form/unconditional, no poet or form prefix)
 ↓
-Poetry SFT (QLoRA, free-form/unconditional, no poet or form prefix)
+Allama-Bot Poetry Base v1  (adapter; merge optional)
 ↓
-Allama-Bot Poetry Base v1
-↓
-Blind eval → publish to Hugging Face
-↓
-Completion demo (Gradio Space or Inference Endpoint)
+Poem playground (eval/playground.py) + blind eval → publish to Hugging Face
 ```
+
+The general Urdu corpus (`data/dist/general/`, ~300M tokens) was built for a
+continued-pretraining stage that is now deferred ([base_model.md](base_model.md)).
 
 ## Training pipeline (Phase 2, later)
 
@@ -61,8 +60,10 @@ vLLM + web app
 - `data/processed/<split>/<source>.jsonl.gz` + `blend_report.{json,md}`
 - `data/dist/<split>/shards/*.jsonl.gz` + `manifest.json`
 - `data/dist/stats.{json,md}` — token inventory
-- `configs/` — training configs (reserved)
-- `eval/` — fixed eval prompts (reserved)
+- `configs/` — training configs (`sft_poetry.yaml`, `smoke_sft.yaml`)
+- `training/` — data prep, QLoRA training, adapter merge
+- `cloud/app.py` — Modal app for every GPU step and the playground
+- `eval/` — fixed eval prompts, generation, metrics, blind A/B, playground, base-model bake-off
 
 See [cleaning.md](cleaning.md) for the cleaning pipeline and [status.md](status.md)
 for the current handoff.

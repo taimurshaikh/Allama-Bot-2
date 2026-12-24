@@ -1,12 +1,11 @@
-"""QLoRA training for both stages (CPT and poetry SFT).
+"""QLoRA training: plain next-token loss on every token of packed raw text.
 
-    python -m training.train --config configs/cpt_llama31_8b.yaml
     python -m training.train --config configs/sft_poetry.yaml
-    python -m training.train --config configs/cpt_llama31_8b.yaml --resume   # after an interruption
+    python -m training.train --config configs/sft_poetry.yaml --resume   # after an interruption
 
-Run ``training.prepare_data`` with the same config first. Both stages are the
-same objective (next-token loss on every token of packed raw text); they differ
-only in data, LoRA settings and learning rate, which all live in the config.
+Run ``training.prepare_data`` with the same config first. The same code would
+run a continued-pretraining stage (only data, LoRA settings and learning rate
+differ, and all live in the config); CPT is not part of the current plan.
 
 Backends:
   * ``unsloth`` (default on GPU): Unsloth's fused kernels, ~2x faster and
@@ -66,19 +65,27 @@ def embedding_param_groups(model, lr: float, embedding_lr: float, weight_decay: 
 
 
 def load_unsloth(cfg: dict):
-    from unsloth import FastLanguageModel  # must be imported before transformers/trl
+    # FastModel handles text-only and multimodal checkpoints (Gemma 3/4 and Qwen3.5
+    # ship as image-text models); only the language layers get adapters.
+    from unsloth import FastModel  # must be imported before transformers/trl
 
-    model, tokenizer = FastLanguageModel.from_pretrained(
+    model, tokenizer = FastModel.from_pretrained(
         model_name=get(cfg, "model.name"),
         max_seq_length=int(get(cfg, "model.max_seq_length", 2048)),
         load_in_4bit=bool(get(cfg, "model.load_in_4bit", True)),
+        full_finetuning=False,
         dtype=None,
     )
+    tokenizer = getattr(tokenizer, "tokenizer", tokenizer)  # a processor wraps the text tokenizer
     targets = list(get(cfg, "lora.target_modules"))
     if get(cfg, "lora.train_embeddings", False):
         targets += ["embed_tokens", "lm_head"]
-    model = FastLanguageModel.get_peft_model(
+    model = FastModel.get_peft_model(
         model,
+        finetune_vision_layers=False,
+        finetune_language_layers=True,
+        finetune_attention_modules=True,
+        finetune_mlp_modules=True,
         r=int(get(cfg, "lora.r")),
         lora_alpha=int(get(cfg, "lora.alpha")),
         lora_dropout=float(get(cfg, "lora.dropout", 0.0)),
@@ -111,7 +118,12 @@ def load_hf(cfg: dict):
     if get(cfg, "model.attn_implementation"):
         kwargs["attn_implementation"] = get(cfg, "model.attn_implementation")
     name = get(cfg, "model.name")
-    model = AutoModelForCausalLM.from_pretrained(name, **kwargs)
+    try:
+        model = AutoModelForCausalLM.from_pretrained(name, **kwargs)
+    except ValueError:  # multimodal checkpoint (Gemma 3/4): open it via the image-text class
+        from transformers import AutoModelForImageTextToText
+
+        model = AutoModelForImageTextToText.from_pretrained(name, **kwargs)
     tokenizer = AutoTokenizer.from_pretrained(get(cfg, "model.tokenizer") or name)
     if quantized:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)

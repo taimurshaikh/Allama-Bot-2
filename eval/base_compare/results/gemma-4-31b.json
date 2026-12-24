@@ -1,0 +1,66 @@
+{
+ "label": "gemma-4-31b",
+ "repo": "google/gemma-4-31B",
+ "params_b": 31.3,
+ "active_b": 31.3,
+ "docs": 2331,
+ "bits_per_char": 1.4190568000789365,
+ "nll_per_token": 2.717229353573523,
+ "tokens_per_char": 0.361991974926793,
+ "bits_per_char_by_form": {
+  "nazm": 1.3896775393345433,
+  "unknown": 1.5787766232182816,
+  "ghazal": 1.4030940201549846
+ },
+ "chars_by_form": {
+  "nazm": 171440.0,
+  "unknown": 105776.0,
+  "ghazal": 742837.0
+ },
+ "load_s": 111.11056327819824,
+ "score_s": 127.21827292442322,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "peak_mem_gb": 80.329547776,
+ "samples": [
+  {
+   "prompt": "",
+   "completion": "The <b>West Virginia State Tax Commissioner</b> is an elected constitutional office in West Virginia. The position is currently held by Stephen Cooper.<sup>[1]</sup>\n\n<h2>Current officeholder</h2>\n\nThe current State Tax Commissioner is Stephen Cooper (Nonpartisan). He was appointed by the governor in 2018.\n\n<h2>Authority</h2>\n\n<b>Article 3, Section 2</b> of the <b>West Virginia Constitution</b> provides for the state tax commissioner.<sup>[2]</sup>\n\n<h3>Qualifications</h3>\n\nTo hold this office, one must:\n\n* be at least 30 years of age\n* be a citizen of the United States\n* be a resident of West Virginia for at least five years next preceding his/her election\n* be an elector of the state and of"
+  },
+  {
+   "prompt": "",
+   "completion": "This summer I had the opportunity to travel to Scotland on a study abroad program with the University of Louisville. I was able to explore the different cultures and traditions of Scotland, and I had the opportunity to learn about their history, art, and architecture. I also had the chance to participate in a variety of activities such as hiking, kayaking, and visiting historic sites.\n\nOne of the most memorable experiences I had while in Scotland was visiting the Isle of Skye. It was a breathtaking experience to be surrounded by the stunning landscape and to explore the many sites that the island has to offer. I was able to visit the Old Man of Storr, a dramatic rock formation that towers over the landscape, as well as the Fairy Pools, a series of beautiful waterfalls and pools. I also had the opportunity to"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "اکٹرے تیرے واسطے کیا ہے\n\n(میر تقی میر)\n\nرنگ و روپ کو ناداں تم نے کیا جان رکھا\nموت کو منہ میں لیے پھر بھی جوبن رکھا\n\n(مرزا غالب)\n\nناداں ہے وہ نہ جانے کیوں وہ نہ جانے کیا\nیہ بھی تو بات ہے کہ جسے جانتا نہیں\n\n(داغ دہلوی)\n\nیہ ناداں تیرے ہجر کی راتوں میں\nدیکھتا ہے ابھی تک صبح و سحر کی راہیں\n\n(داغ دہلوی)\n\nناداں وہ جو کہتا ہے کہ پائے کفش میں ہو\nکعبہ کا پتہ لے کے چلو ہم سفر بن کے\n\n(میر تقی میر)\n\nناداں کو کیا ہو"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "آخر اس دل نے کیا کیا ہے\n\n(رشاد)\n\nیہ دل ناداں کہاں جائے کہاں جائے کہاں\nکوئی جانے نہ دل بے قرار جائے کہاں\n\n(حبیب)\n\nدل ناداں کو تجھ پہ عشق ہوا\nوہ مکر کیا جو تجھ پہ سچ ہوا\n\n(عنقا)\n\nدل ناداں کہاں جائے کہاں جائے کہاں\nکوئی جانے نہ دل بے قرار جائے کہاں\n\n(حبیب)\n\nدل ناداں تجھے ہوا کیا ہے\nآخر اس دل نے کیا کیا ہے\n\n(رشاد)\n\nدل ناداں تجھے کیا ہو گیا ہے\nجو تیرے درد سے شاداں ہوا ہے\n\n(صالح)\n\nدل ناداں تجھے ہوا کیا ہے\nآخر اس دل نے کیا"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے میرے ارماں لیکن پھر بھی کم نکلے\n\nجگر مرادآبادی کا کلام ہے\n\nوہ اپنے زمانے کے عظیم ترین شاعر تھے۔\n\nوہ اپنا کلام جس انداز سے پڑھتے تھے، آج تک ان جیسا شاعر نہیں پیدا ہوا\n\nجب وہ اپنا کلام سناتے تو لوگ جذباتی ہو جاتے تھے\n\nاور انہیں ہال میں سنتے ہوئے روتے تھے،\n\nوہ اپنا کلام پڑھ کر خود بھی روتے تھے۔\n\nوہ اپنے والد کی موت کے بعد اپنے چچا کے پاس آباد ہوئے اور چچا نے ان کی شادی اپنے بہن زادے کے ساتھ کر دی\n\nجگر مرادآبادی شادی کے بعد اپنی بیوی کو ایک مرتبہ بھی نہیں دیکھ سکے،\n\nنہ ہی اپنی بیوی سے کبھی بات کر سکے،"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے میرے ارماں لیکن پھر بھی کم نکلے\n\nآج کے دن میں ایک بار پھر اپنے مادری وطن سے دور اپنے عزیزوں سے دور اپنے پیاروں سے دور ہوں میں اور آج کے دن کا مقصد بہت ہی سادہ سا ہے کہ میں اپنی آنکھوں سے دیکھ سکوں کہ آخر وہ شہر جس میں پچھلے ساڑھے 19 سال گزارے ہیں وہاں کیا کچھ ہو رہا ہے۔ میں نے دیکھا کہ وہ شہر جس میں بہت سی خوشیوں کے ساتھ ساتھ بہت سے غم بھی پائے ہیں جس میں بہت سی یادیں ہیں اور آج بھی وہ یادیں کہیں نہ کہیں زندہ ہیں ۔ میں نے اپنے وطن کو دیکھا ۔ میں نے اپنے ماں باپ کو دیکھا ۔ میں نے اپنی بہن بھائیوں کو دیکھا ۔ میں نے اپنے دوستوں کو دیکھا"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "اک آنکھ بھر کے دیکھتے، اک آنکھ میں رہے\n\n(مخمور)\n\nآج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر کے دیکھتے\n\n(حبیب جالب)\n\nآج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر کے دیکھتے\n\n(حبیب جالب)\n\nآج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر کے دیکھتے\n\n(حبیب جالب)\n\nجانے کیوں آج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر کے دیکھتے\n\n(حبیب جالب)\n\nآج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر کے دیکھتے\n\n(حبیب جالب)\n\nآج وہ اک آنکھ بھر کے دیکھتے\nاک آنکھ بھر"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "پہلو نشیں ہوئے تو کسی اور کے رہے\n\n(صبا اکبرآبادی)\n\nکرتے ہیں ہم اس ادا سے دل میں پناہ تیری\nمانے تو مانے نہ مانے ، ہم ہیں غلام تیری\n\n(صبا اکبرآبادی)\n\nبڑا ہی مطلع سازاں کا مطلع ساز ہوں میں\nمطلع سازاں کی سازش سے مطلع ساز ہوں میں\n\n(صبا اکبرآبادی)\n\nکب تک اس بات کی برہان نہ دیں\nچاند کے روبرو گواہ نہ دیں\n\n(صبا اکبرآبادی)\n\nہم تجھے بتائیں کس انداز سے کرب کی باتیں\nصبا نے آنکھیں ملا کر تجھ سے کیا سچ بولا\n\n(ص"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "جس طرح بادل پہ بجلی کی لہر چھا جاتی ہے\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nجس طرح بادل پہ بجلی کی لہر چھا جاتی ہے\n\nتیری یادیں تیرے آنسو تیرے چہرے کا خیال\nجس طرح برسات میں بارش کی جھڑی چھا جاتی ہے\n\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nجس طرح بادل پہ بجلی کی لہر چھا جاتی ہے\n\nراتوں کی خاموشی میں جب دل کو لگتی ہے اک ٹھنڈک\nجس طرح ٹھنڈی ہوا میں دھوپ کی آغوش چھا جاتی ہے\n\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nجس طرح بادل پہ بجلی کی لہر چھا جاتی ہے\n\nرات"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "پھول ہنسنے لگے پتھّر بھی جو ہنسنے لگے\n\nرات یوں دل میں تری یاد تو آئی ہے مگر\nاب نہیں ملتے ہیں جن کی وہ تو ملنے لگے\n\nرات یوں دل میں تری یاد آئی\nوہ مری نیندیں اڑا کے لے گئی\n\nرات یوں دل میں تری یاد آئی\nکہ مری نیند اڑا کے لے گئی\n\nرات یوں دل میں تری یاد آئی\nکہ وہ نیند اڑا کے لے گئی\n\nرات یوں دل میں تری یاد آئی\nچاند بھی مجھ کو ستا کے لے گئی\n\nرات یوں دل میں تری یاد آئی\nجیسے چاند ہوا سے چھپ کے آیا تھا\nجیسے ایک گھڑی کی رسیلی مہک\nرات بھر گیت گ"
+  }
+ ]
+}

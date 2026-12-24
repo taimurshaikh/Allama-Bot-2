@@ -1,0 +1,66 @@
+{
+ "label": "gemma-4-26b-a4b",
+ "repo": "google/gemma-4-26B-A4B",
+ "params_b": 25.8,
+ "active_b": 4.0,
+ "docs": 2331,
+ "bits_per_char": 1.482986131573638,
+ "nll_per_token": 2.839642111175665,
+ "tokens_per_char": 0.361991974926793,
+ "bits_per_char_by_form": {
+  "nazm": 1.46068933869353,
+  "unknown": 1.6466856086587194,
+  "ghazal": 1.4648221013532987
+ },
+ "chars_by_form": {
+  "nazm": 171440.0,
+  "unknown": 105776.0,
+  "ghazal": 742837.0
+ },
+ "load_s": 26.403305530548096,
+ "score_s": 66.67537999153137,
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "peak_mem_gb": 62.969941504,
+ "samples": [
+  {
+   "prompt": "",
+   "completion": "The <b>Wicked Cool Toys Nintendo Super Mario Bros 13-Inch Deluxe Bowser Action Figure</b> is a toy action figure of Bowser. It was released in 2018.\n\n<h2>History[edit]</h2>\n\nIn 2018, Wicked Cool Toys, LLC released the Bowser action figure as part of a series of toys based on the <i>Super Mario</i> series.<sup>[1]</sup><sup>[2]</sup> Bowser was one of the two larger figures in the series.<sup>[3]</sup>\n\n<h2>Description[edit]</h2>\n\nBowser comes with a spiked club and a flame-throwing fire ball. Bowser has a button on his back that allows the user to make his mouth open and close. Bowser also has multiple points of articulation, and he"
+  },
+  {
+   "prompt": "",
+   "completion": "This summer I had the opportunity to travel to Scotland as part of a study abroad program, where I took courses and had an internship in Edinburgh. I am so glad I was able to have this experience, as I had an amazing time, and it is one of the best decisions I have ever made!\n\nThe program I took was called \"Edinburgh Field Studies\" (EFS). It was offered through the Department of Biology, but they also allowed students from other disciplines to participate. The EFS program was very well organized and helpful in allowing you to get settled and meet other students. The program started with orientation at the Scottish Wildlife Trust headquarters, where we were welcomed to Scotland and given a presentation of the program and expectations. We then had to fill out all of our paperwork to make sure we"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "آخر اس درد کی دوا کیا ہے\n\nکہیں وہ دامن کشا نہیں لیکن\nتو ہے بے دھڑکے بے ہیا کیا ہے\n\nبزمِ یاراں ہے اور مجلسِ جام\nشرم ہو شرمِ بادہ خا کیا ہے\n\nمے نہ پی تو جگر کا کیا ہوگا\nدل تو ایسا ہی بے نوا کیا ہے\n\nسر میں خوں سے نظر نہ آتا ہے\nساقیِ میکدہ تو کیا ہے\n\nجانے کیا کیا ترے جنون میں ہے\nخود بھی تجھ کو بھی ہو خدا کیا ہے\n\nہو نہ ساقی کا جام خالی تو\nدل پیاسا ہی رہ گیا کیا ہے\n\nآہِ شبگیر کا دمکتا ہے\nنالہِ شبدیدہ را کیا ہے\n\nاے شکی"
+  },
+  {
+   "prompt": "دل ناداں تجھے ہوا کیا ہے\n",
+   "completion": "آخر اس درد کی دوا کیا ہے\n\nاسرارِ خُدا کو کیا سمجھو گے\nتم اپنا، تو اس کی ادا کیا ہے\n\nہم سے جُدا ہو کر وہ ایسے جُڑے\nجیسے کوئی مُردہ، ہوا کیا ہے\n\nاس کو سِوا اپنے مِلنے کی\nہر رات مجھے دعا کیا ہے\n\nاک بار تو مجھ کو یاد کر لے\nمیں تو تِرے پاس آ گیا ہوں\n\nچُپ کیوں ہو مجھ کو بتا کیا ہے\nدھوپ کا سایہ، ہوا کیا ہے\n\nکبھی تو یہ بھی کہیں گے وہ\nزندگی میں تھا ہی کیا کیا ہے\n\nپیاس سے رنجور ہوتے ہیں\nزہر میں جُذبات ہوتا ہے\n\nوہ مجھے سوچتا ہے شب"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے میرے ارماں لیکن پھر بھی کم نکلے\n\nجلوؤں کی چمک سے آنکھوں کا سفر گم ہو گیا\nبزمِ نگہ کو ڈھونڈتا ہوں شبنم نکلے\n\nشہرِ تمنا میں میرا نام بھی ہے؟\nاپنے تئیں کیا تو کو بھی ہم نکلے\n\nجب بھی نظر سے ہٹاۓ گئے\nتم ہم سے ہم سے ہم نکلے\n\nہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\nبہت نکلے میرے ارماں لیکن پھر بھی کم نکلے\n\n<h2>Lyrics in Urdu</h2>\n\nہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\nبہت نکلے میرے ارماں لیکن پھر بھی کم نکلے\n\nجلوؤں کی چمک سے آن"
+  },
+  {
+   "prompt": "ہزاروں خواہشیں ایسی کہ ہر خواہش پہ دم نکلے\n",
+   "completion": "بہت نکلے میرے ارماں، لیکن پھر بھی کم نکلے\n\n(امجد اسلام امجد)\n\nبہت نکلے دل میں ارماں کہ دیکھوں تیرے سرھانے\nسو ارمانوں کا اک ارماں دلوں میں لے کے آیا ہوں\n\n(شکیل بدایونی)\n\nمیں تیرے شوق میں ارماں دلوں میں لے کے آیا ہوں\nکہ جب سے عشق میں آیا ہوں دلوں میں لے کے آیا ہوں\n\n(شکیل بدایونی)\n\nدکھ ارماں دلوں میں لے کے آیا ہوں\nکہ جب سے عشق میں آیا ہوں دلوں میں لے کے آیا ہوں\n\n(شکیل بدایونی)\n\nارماں دلوں میں لے کے آیا ہوں\nکہ جب سے عشق میں آیا ہوں"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "اک شخص تھا مرا جو وہ اک شخص بن گیا\n\n(میر تقی میر)\n\nرُتیں ہوں گی نُماں پھر تری یاد آ گئی\nوہ شخص جو ملا نہ ملا اک رُت گُزر گئی\n\n(امجد اسلام امجد)\n\nبتا نہ سکا تو کسی سے تو بات کی\nوہ شخص تھا وہ میرے دل میں تھا\n(ناصر کاظمی)\n\nبچپن سے تو نہ تھی ایسی کسی شخص سے نفرت\nآج تو اپنی ہی ذات سے اک شخص کو نفرت\n\n(ناصر کاظمی)\n\nیہ سجدے کے لیے تو نہیں ہیں\nوہ شخص تجھے نہیں ہے خدا\n\n(انیس)\n\nاک شخص سے مجھ کو نفرت ہے بہت\nلیکن اُس سے ہے محبت بھی بہت\n\n"
+  },
+  {
+   "prompt": "کچھ اس ادا سے آج وہ پہلو نشیں رہے\n",
+   "completion": "پھر آج ہم نہ چاہتے ہوئے بھی شرمین رہے\n\n(میر تقی میر)\n\nبناکر اپنا نام تو آپ ہی وہ دلکش\nکہیں رہیں تو ایسے کہ ہم کہیں نہ رہیں\n\n(غالب)\n\nہم وہاں رہے جہاں وہ رہ گئیں\nپاس ان کے رہ گئے ہم بے وفا\n\n(شاہین)\n\nہمیں تو یوں رہی ہے بے وفا\nکہ ہم وہاں رہے جہاں وہ رہ گئیں\n\n(شاہین)\n\nرہے جب تک رہے ہم اس قدر\nگھٹائے کچھ نہ ہم سے عشق نے\n\n(شاہین)\n\nوہ تو یہ کہتے رہے ہم بھی سنتے رہے\nجو ہوئے اور جو ہوئے وہ تھے اور جو ہوئے\n\n(شاہین)\n\nہم ہیں جاں پھر بھی رہیں\nجاں سے بھی جاں جائیں"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "اک خیال آ کے نگاہوں میں بسا ڈرایا\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nاک خیال آ کے نگاہوں میں بسا ڈرایا\n\nتیری ہر خوشبو نے آنسوؤں میں ڈھالا مجھ کو\nتیرے ہنسنے کی صدا دل پہ گرایا مجھ کو\n\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nاک خیال آ کے نگاہوں میں بسا ڈرایا\n\nاپنے ہاتھوں سے تری تصویر بنا کر دیکھا\nاک خیال آ کے نگاہوں میں بسا ڈرایا\n\nرات یوں دل میں تری کھوئی ہوئی یاد آئی\nاک خیال آ کے نگاہوں میں بسا ڈرایا"
+  },
+  {
+   "prompt": "رات یوں دل میں تری کھوئی ہوئی یاد آئی\n",
+   "completion": "پھر ترے بعد مجھے رات کہاں رات ملی\n\nوہ دن جو یاد ہیں وہ آنکھوں میں بسائے جائیں\nاور اس طرح وہ دل میں اترے کہ بھولے جائیں\n\nیہاں ہے رات میں روشنی ،وہاں ہے رات میں اندھیرا\nگہری رات کو جب سُوتے ہیں ، تو اَنکھوں میں اُترے سُہرا\n\nرات ایک رقص ہے جس میں سما جائے تو کیا کہنا\nجگنو بھی رقص کرتے ہیں، چاند بھی رقص کرتا ہے\n\nرات ہو جو اور بھیگی ہوئی ، چاندنی ہو اور بھیگی ہوئی\nتو آنکھوں میں بھیگے ہوئے ، خواب بھر جائیں\n\nرات میں خوابوں کی بہار، رات میں خوابوں کی بہار\nمیں نے خوابوں کو بھی گنوا"
+  }
+ ]
+}
